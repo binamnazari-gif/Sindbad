@@ -31,11 +31,34 @@ jobs:
           Copy-Item $exe.FullName -Destination "src-tauri/binaries/sing-box-x86_64-pc-windows-msvc.exe"
           Remove-Item -Recurse -Force "sing-box.zip", "sing-box-tmp"
 
-      - name: Generate default icon if missing
+      - name: Prepare Sandbad App Icon
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path "src-tauri/icons"
+          # If user uploaded Sandbad-icon.zip anywhere, extract icon.ico automatically
+          $zip = Get-ChildItem -Path "." -Recurse -Filter "*icon*.zip" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($zip) {
+            Expand-Archive -Path $zip.FullName -DestinationPath "icon-tmp" -Force
+            $icoFromZip = Get-ChildItem -Path "icon-tmp" -Recurse -Filter "*.ico" | Select-Object -First 1
+            if ($icoFromZip) {
+              Copy-Item $icoFromZip.FullName -Destination "src-tauri/icons/icon.ico" -Force
+              Write-Host "Extracted custom icon.ico from $($zip.FullName)"
+            }
+            Remove-Item -Recurse -Force "icon-tmp" -ErrorAction SilentlyContinue
+          }
+          # If user uploaded icon.ico in repo root or another subfolder, copy it into src-tauri/icons/icon.ico
           if (-not (Test-Path "src-tauri/icons/icon.ico")) {
-            New-Item -ItemType Directory -Force -Path "src-tauri/icons"
+            $anyIco = Get-ChildItem -Path "." -Recurse -Filter "icon.ico" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($anyIco) {
+              Copy-Item $anyIco.FullName -Destination "src-tauri/icons/icon.ico" -Force
+              Write-Host "Copied custom icon.ico from $($anyIco.FullName)"
+            }
+          }
+          if (Test-Path "src-tauri/icons/icon.ico") {
+            $size = (Get-Item "src-tauri/icons/icon.ico").Length
+            Write-Host "Using src-tauri/icons/icon.ico ($size bytes)"
+          } else {
+            Write-Host "WARNING: Custom icon.ico not found; generating fallback icon"
             Add-Type -AssemblyName System.Drawing
             $bmp = New-Object System.Drawing.Bitmap(256, 256)
             $g = [System.Drawing.Graphics]::FromImage($bmp)
