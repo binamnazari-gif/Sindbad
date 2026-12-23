@@ -1,1 +1,398 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سندباد | Sandbad</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-2: #1b2440;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #243052;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; height: 100vh; overflow: hidden;
+    }
+    .sidebar {
+      width: 220px; background: var(--panel); border-left: 1px solid var(--border);
+      padding: 20px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .brand {
+      padding: 8px 10px 18px; border-bottom: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .brand h1 { margin: 0; font-size: 20px; color: var(--accent); }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted);
+      text-align: right; padding: 12px 14px; border-radius: 10px;
+      cursor: pointer; font-size: 14px; transition: 0.2s;
+    }
+    .nav-btn:hover { background: var(--panel-2); color: var(--text); }
+    .nav-btn.active { background: var(--accent); color: #06101f; font-weight: bold; }
+    .main { flex: 1; padding: 24px; overflow-y: auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+    }
+    .connect-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 28px 10px; gap: 16px;
+    }
+    .power-btn {
+      width: 150px; height: 150px; border-radius: 50%;
+      border: 4px solid var(--border); background: var(--panel-2);
+      color: var(--text); font-size: 18px; font-weight: bold;
+      cursor: pointer; transition: 0.25s; box-shadow: 0 0 25px rgba(56,189,248,0.15);
+    }
+    .power-btn.connected {
+      border-color: var(--accent-2); background: rgba(34,197,94,0.15);
+      color: var(--accent-2); box-shadow: 0 0 35px rgba(34,197,94,0.35);
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      background: var(--accent); color: #06101f; border: none;
+      padding: 9px 14px; border-radius: 9px; font-weight: bold; cursor: pointer;
+    }
+    .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    input, textarea, select {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px; width: 100%; font-size: 13px;
+    }
+    .server-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; margin-top: 12px; }
+    .server-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel-2); padding: 11px 14px; border-radius: 10px;
+      border: 1px solid transparent; cursor: pointer;
+    }
+    .server-item.selected { border-color: var(--accent); background: rgba(56,189,248,0.12); }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px;
+      background: #0f172a; color: var(--accent); margin-left: 6px;
+    }
+    .ping-ok { color: var(--accent-2); font-weight: bold; font-size: 12px; }
+    .ping-bad { color: var(--danger); font-size: 12px; }
+    .log-box {
+      background: #050814; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; height: 280px; overflow-y: auto; font-family: monospace;
+      font-size: 12px; direction: ltr; text-align: left; color: #cbd5e1;
+    }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>سندباد | Sandbad</h1>
+      <span>نسخه ویندوز علی‌بابا</span>
+    </div>
+    <button class="nav-btn active" onclick="showPage('home', this)">🏠 خانه و اتصال</button>
+    <button class="nav-btn" onclick="showPage('servers', this)">🌐 سرورها و کانفیگ</button>
+    <button class="nav-btn" onclick="showPage('double', this)">🛡️ دابل وی‌پی‌ان</button>
+    <button class="nav-btn" onclick="showPage('monitor', this)">📊 مانیتور و لاگ</button>
+    <button class="nav-btn" onclick="showPage('settings', this)">⚙️ تنظیمات</button>
+  </aside>
 
+  <main class="main">
+    <!-- خانه -->
+    <section id="page-home" class="page active">
+      <div class="card connect-wrap">
+        <button id="powerBtn" class="power-btn" onclick="toggleConnect()">اتصال</button>
+        <div id="statusText" style="font-size:15px;font-weight:bold;">آماده اتصال</div>
+        <div id="selectedServerLabel" class="muted">سروری انتخاب نشده است</div>
+        <div class="row">
+          <button class="btn secondary" onclick="refreshSub()">🔄 بروزرسانی ساب علی‌بابا</button>
+          <button class="btn secondary" onclick="smartConnect()">⚡ اتصال هوشمند (سریع‌ترین)</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-weight:bold;margin-bottom:8px;">وضعیت مخزن Alibaba-Subs</div>
+        <div id="metaInfo" class="muted">در حال دریافت اطلاعات...</div>
+      </div>
+    </section>
+
+    <!-- سرورها -->
+    <section id="page-servers" class="page">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <strong>افزودن کانفیگ دستی (کپی‌پیست)</strong>
+          <button class="btn secondary" onclick="pasteFromClipboard()">📋 پیست از کلیپ‌بورد</button>
+        </div>
+        <textarea id="customInput" rows="3" placeholder="لینک‌های vless:// ، trojan:// ، vmess:// یا hy2:// را اینجا پیست کنید..."></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn" onclick="addCustomConfigs()">➕ افزودن به لیست</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <div class="row">
+            <select id="countryFilter" onchange="renderServers()" style="width:160px;">
+              <option value="ALL">همه کشورها</option>
+            </select>
+            <button class="btn secondary" onclick="testAllPings()">📡 تست پینگ سرورها</button>
+          </div>
+          <span id="serverCount" class="muted">0 سرور</span>
+        </div>
+        <div id="serverList" class="server-list"></div>
+      </div>
+    </section>
+
+    <!-- دابل وی‌پی‌ان -->
+    <section id="page-double" class="page">
+      <div class="card">
+        <h3 style="margin-top:0;">🛡️ دابل وی‌پی‌ان (Double VPN)</h3>
+        <p class="muted">ترافیک ابتدا از سرور اول (ورودی) عبور کرده و سپس از طریق سرور دوم (خروجی) به اینترنت متصل می‌شود.</p>
+        <div class="toggle-row">
+          <span>فعال‌سازی دابل وی‌پی‌ان</span>
+          <input type="checkbox" id="doubleEnabled" style="width:auto;" />
+        </div>
+        <div style="margin-top:12px;">
+          <label class="muted">سرور اول (ورودی - Hop 1):</label>
+          <select id="hop1Select" style="margin-top:6px;"></select>
+        </div>
+        <div style="margin-top:12px;">
+          <label class="muted">سرور دوم (خروجی - Hop 2):</label>
+          <select id="hop2Select" style="margin-top:6px;"></select>
+        </div>
+      </div>
+    </section>
+
+    <!-- مانیتور -->
+    <section id="page-monitor" class="page">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <strong>📊 مانیتور زنده و لاگ هسته</strong>
+          <span id="uptimeLabel" class="muted">مدت اتصال: 00:00:00</span>
+        </div>
+        <div id="logBox" class="log-box"></div>
+      </div>
+    </section>
+
+    <!-- تنظیمات -->
+    <section id="page-settings" class="page">
+      <div class="card">
+        <h3 style="margin-top:0;">⚙️ تنظیمات سندباد</h3>
+        <div class="toggle-row">
+          <div>
+            <div>حالت کل سیستم (TUN Mode - مثل گوشی)</div>
+            <div class="muted">تمام برنامه‌ها و بازی‌های ویندوز از فیلترشکن عبور می‌کنند (نیاز به اجرای Administrator)</div>
+          </div>
+          <input type="checkbox" id="tunMode" style="width:auto;" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div>عبور مستقیم سایت‌های ایرانی (.ir)</div>
+            <div class="muted">سایت‌ها و بانک‌های ایرانی بدون فیلترشکن و مستقیم باز می‌شوند</div>
+          </div>
+          <input type="checkbox" id="bypassIran" checked style="width:auto;" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const invoke = window.__TAURI__?.core?.invoke;
+    let servers = [];
+    let pings = {};
+    let selectedId = null;
+    let isConnected = false;
+    let connectedAt = null;
+
+    function showPage(name, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    async function refreshSub() {
+      if (!invoke) return;
+      document.getElementById('statusText').innerText = 'در حال دریافت سرورها از Alibaba-Subs...';
+      try {
+        const subServers = await invoke('fetch_alibaba_sub');
+        const customOnly = servers.filter(s => s.source === 'custom');
+        servers = [...customOnly, ...subServers];
+        if (!selectedId && servers.length > 0) selectedId = servers[0].id;
+        populateFilters();
+        renderServers();
+        updateSelectedLabel();
+        document.getElementById('statusText').innerText = isConnected ? 'متصل' : 'آماده اتصال';
+      } catch (e) {
+        document.getElementById('statusText').innerText = 'خطا در دریافت ساب: ' + e;
+      }
+      loadMeta();
+    }
+
+    async function loadMeta() {
+      if (!invoke) return;
+      try {
+        const meta = await invoke('fetch_sub_meta');
+        document.getElementById('metaInfo').innerText =
+          `سرورهای زنده: ${meta.published_alive || '-'} | آخرین بروزرسانی: ${(meta.updated_utc || '').slice(0, 16).replace('T', ' ')} UTC`;
+      } catch (_) {}
+    }
+
+    function populateFilters() {
+      const countries = [...new Set(servers.map(s => s.country))];
+      const cf = document.getElementById('countryFilter');
+      cf.innerHTML = '<option value="ALL">همه کشورها</option>' +
+        countries.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      const opts = servers.map(s => `<option value="${s.uri}">${s.country} | ${s.name.slice(0, 35)}</option>`).join('');
+      document.getElementById('hop1Select').innerHTML = opts;
+      document.getElementById('hop2Select').innerHTML = opts;
+    }
+
+    function renderServers() {
+      const filter = document.getElementById('countryFilter').value;
+      const list = servers.filter(s => filter === 'ALL' || s.country === filter);
+      document.getElementById('serverCount').innerText = list.length + ' سرور';
+      const el = document.getElementById('serverList');
+      el.innerHTML = list.map(s => {
+        const p = pings[s.id];
+        const pingHtml = p === undefined ? '' : (p > 0 ? `<span class="ping-ok">${p} ms</span>` : `<span class="ping-bad">قطع</span>`);
+        return `
+          <div class="server-item ${s.id === selectedId ? 'selected' : ''}" onclick="selectServer('${s.id}')">
+            <div>
+              <span class="badge">${s.protocol}</span>
+              <span>${s.country} — ${s.name.slice(0, 40)}</span>
+            </div>
+            <div>${pingHtml}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function selectServer(id) {
+      selectedId = id;
+      renderServers();
+      updateSelectedLabel();
+    }
+
+    function updateSelectedLabel() {
+      const s = servers.find(x => x.id === selectedId);
+      document.getElementById('selectedServerLabel').innerText = s ? `${s.country} | ${s.name}` : 'سروری انتخاب نشده است';
+    }
+
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('customInput').value = text;
+      } catch (_) {}
+    }
+
+    async function addCustomConfigs() {
+      if (!invoke) return;
+      const text = document.getElementById('customInput').value.trim();
+      if (!text) return;
+      const added = await invoke('parse_custom_configs', { text });
+      servers = [...added, ...servers];
+      if (added.length > 0) selectedId = added[0].id;
+      document.getElementById('customInput').value = '';
+      populateFilters();
+      renderServers();
+      updateSelectedLabel();
+    }
+
+    async function testAllPings() {
+      if (!invoke) return;
+      const batch = servers.slice(0, 30);
+      for (const s of batch) {
+        const ms = await invoke('ping_server', { host: s.host, port: s.port });
+        pings[s.id] = ms;
+        renderServers();
+      }
+      servers.sort((a, b) => {
+        const pa = pings[a.id] > 0 ? pings[a.id] : 99999;
+        const pb = pings[b.id] > 0 ? pings[b.id] : 99999;
+        return pa - pb;
+      });
+      renderServers();
+    }
+
+    async function smartConnect() {
+      await testAllPings();
+      const best = servers.find(s => pings[s.id] > 0);
+      if (best) {
+        selectedId = best.id;
+        updateSelectedLabel();
+        if (!isConnected) await toggleConnect();
+      }
+    }
+
+    async function toggleConnect() {
+      if (!invoke) return;
+      const btn = document.getElementById('powerBtn');
+      const status = document.getElementById('statusText');
+      if (isConnected) {
+        await invoke('disconnect_vpn');
+        isConnected = false;
+        connectedAt = null;
+        btn.classList.remove('connected');
+        btn.innerText = 'اتصال';
+        status.innerText = 'قطع شد';
+        return;
+      }
+
+      const doubleOn = document.getElementById('doubleEnabled').checked;
+      const srv = servers.find(s => s.id === selectedId);
+      const uri = doubleOn ? document.getElementById('hop1Select').value : srv?.uri;
+      const doubleUri = doubleOn ? document.getElementById('hop2Select').value : null;
+      if (!uri) {
+        status.innerText = 'ابتدا یک سرور انتخاب کنید';
+        return;
+      }
+
+      status.innerText = 'در حال اتصال...';
+      try {
+        await invoke('connect_vpn', {
+          options: {
+            uri,
+            double_vpn_uri: doubleUri,
+            tun_mode: document.getElementById('tunMode').checked,
+            bypass_iran: document.getElementById('bypassIran').checked
+          }
+        });
+        isConnected = true;
+        connectedAt = Date.now();
+        btn.classList.add('connected');
+        btn.innerText = 'متصل';
+        status.innerText = doubleOn ? 'متصل (دابل وی‌پی‌ان فعال)' : 'متصل به سندباد';
+      } catch (e) {
+        status.innerText = 'خطا: ' + e;
+      }
+    }
+
+    setInterval(async () => {
+      if (connectedAt) {
+        const sec = Math.floor((Date.now() - connectedAt) / 1000);
+        const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        document.getElementById('uptimeLabel').innerText = `مدت اتصال: ${h}:${m}:${s}`;
+      }
+      if (invoke) {
+        const logs = await invoke('get_logs');
+        document.getElementById('logBox').innerHTML = logs.map(l => `<div>${l}</div>`).join('');
+      }
+    }, 1500);
+
+    refreshSub();
+  </script>
+</body>
+</html>
