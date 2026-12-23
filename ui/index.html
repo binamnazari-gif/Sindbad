@@ -1022,7 +1022,7 @@
           </div>
           <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v4</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v5</bdi></span>
       </div>
 
       <!-- Fixed Connection Dock directly under Sandbad -->
@@ -1807,7 +1807,7 @@
     }
 
     function formatShortVersion(ver) {
-      const parts = String(ver || '4.0.0').replace(/^v/i, '').split('.');
+      const parts = String(ver || '5.0.0').replace(/^v/i, '').split('.');
       if (parts.length === 3 && parts[1] === '0' && parts[2] === '0') {
         return 'v' + parts[0];
       }
@@ -2054,15 +2054,19 @@
     }
 
     function getCandidatePool() {
+      if (activeTab === 'configs') {
+        return servers.filter(s => s.source === 'custom');
+      }
+      const subPool = servers.filter(s => s.source !== 'custom');
       if (fixedLocation !== 'AUTO') {
-        const byFixed = servers.filter(s => s.country === fixedLocation);
+        const byFixed = subPool.filter(s => s.country === fixedLocation);
         if (byFixed.length > 0) return byFixed;
       }
       if (activeCountry !== 'ALL') {
-        const byActive = servers.filter(s => s.country === activeCountry);
+        const byActive = subPool.filter(s => s.country === activeCountry);
         if (byActive.length > 0) return byActive;
       }
-      return servers;
+      return subPool;
     }
 
     async function testAllPings() {
@@ -2119,7 +2123,12 @@
     }
 
     function removeDead() {
-      servers = servers.filter(s => pings[s.id] === undefined || pings[s.id] > 0);
+      const onlyCustom = activeTab === 'configs';
+      servers = servers.filter(s => {
+        const inTab = onlyCustom ? s.source === 'custom' : s.source !== 'custom';
+        if (!inTab) return true;
+        return pings[s.id] === undefined || pings[s.id] > 0;
+      });
       renderAll();
     }
 
