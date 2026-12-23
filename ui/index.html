@@ -70,6 +70,25 @@
       padding: 12px 6px; border-bottom: 1px solid var(--border); font-size: 13px;
     }
 
+    /* Update Banner */
+    .update-banner {
+      display: none;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%);
+      border: 1px solid var(--gold-border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .update-banner.show { display: flex; }
+    .update-info { display: flex; flex-direction: column; gap: 3px; }
+    .update-title { font-size: 13.5px; font-weight: 700; color: #fde68a; }
+    .update-sub { font-size: 12px; color: var(--muted); max-width: 520px; }
+    .update-actions { display: flex; align-items: center; gap: 8px; }
+
     /* Main Content */
     .content { flex: 1; overflow-y: auto; padding: 16px 20px 140px; max-width: 960px; width: 100%; margin: 0 auto; }
     .page { display: none; }
@@ -90,6 +109,7 @@
       color: #a7f3d0; padding: 7px 14px; border-radius: 10px; cursor: pointer; font-size: 13px;
     }
     .pill-btn:hover { background: rgba(16,185,129,0.22); }
+    .pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Country Filter Pills */
     .pills-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
@@ -127,9 +147,10 @@
       background: #101211; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
     }
     .btn-gold {
-      background: var(--gold); color: #111; border: none; padding: 11px 16px;
-      border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
+      background: var(--gold); color: #111; border: none; padding: 9px 15px;
+      border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px;
     }
+    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-green {
       background: var(--green); color: #052e16; border: none; padding: 11px 16px;
       border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
@@ -193,6 +214,7 @@
         <button onclick="testAllPings(); toggleMenu()">⚡ Test TCP Delays</button>
         <button onclick="sortByPing(); toggleMenu()">📶 Sort by Ping</button>
         <button onclick="removeDead(); toggleMenu()">🧹 Delete Invalid Configs</button>
+        <button onclick="checkUpdates(true); toggleMenu()">⬆️ Check for Updates</button>
         <button onclick="toggleLang(); toggleMenu()">🌐 Language: EN / FA</button>
       </div>
     </div>
@@ -221,6 +243,14 @@
       <input type="checkbox" id="bypassIran" checked />
     </div>
     <div class="drawer-row">
+      <div>
+        <div>App Version</div>
+        <div class="muted" id="appVersionLabel">v0.1.0</div>
+        <div class="muted" id="drawerUpdateStatus" style="margin-top:3px;"></div>
+      </div>
+      <button class="pill-btn" id="drawerCheckUpdateBtn" onclick="checkUpdates(true)">Check</button>
+    </div>
+    <div class="drawer-row">
       <span>Clear Core Logs</span>
       <button class="pill-btn" onclick="clearLogs()">Clear</button>
     </div>
@@ -228,6 +258,18 @@
 
   <!-- Main Content -->
   <main class="content">
+    <!-- Auto-Update Banner -->
+    <div id="updateBanner" class="update-banner">
+      <div class="update-info">
+        <div class="update-title" id="updateBannerTitle">New update available</div>
+        <div class="update-sub" id="updateBannerSub"></div>
+      </div>
+      <div class="update-actions">
+        <button class="btn-gold" id="installUpdateBtn" onclick="installUpdateNow()">⬇ Update Now</button>
+        <button class="icon-btn" title="Dismiss" onclick="dismissUpdateBanner()">✕</button>
+      </div>
+    </div>
+
     <!-- TAB 1: SUBS -->
     <section id="page-subs" class="page active">
       <div class="hero-card">
@@ -269,7 +311,7 @@
     <section id="page-double" class="page">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <strong>🛡️ Double VPN (Proxy Chain)</strong>
+          <strong>🛡 Double VPN (Proxy Chain)</strong>
           <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
             <input type="checkbox" id="doubleEnabled" /> Enable
           </label>
@@ -345,7 +387,7 @@
   <nav class="bottom-nav">
     <button class="nav-tab active" onclick="showTab('subs', this)">🌐 Subs</button>
     <button class="nav-tab" onclick="showTab('configs', this)">📑 Configs</button>
-    <button class="nav-tab" onclick="showTab('double', this)">🛡️ Double</button>
+    <button class="nav-tab" onclick="showTab('double', this)">🛡 Double</button>
     <button class="nav-tab" onclick="showTab('monitor', this)">📈 Monitor</button>
   </nav>
 
@@ -357,6 +399,7 @@
     let activeCountry = 'ALL';
     let isConnected = false;
     let lang = 'en';
+    let pendingUpdate = null;
 
     function toggleDrawer() {
       document.getElementById('drawer').classList.toggle('open');
@@ -374,12 +417,95 @@
       document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
       document.getElementById('appTitle').innerText = lang === 'fa' ? 'سندباد' : 'Sandbad';
       document.getElementById('langBtn').innerText = lang === 'fa' ? 'فارسی' : 'English';
+      if (pendingUpdate && pendingUpdate.has_update) {
+        renderUpdateBanner(pendingUpdate);
+      }
     }
     function showTab(name, btn) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
       document.getElementById('page-' + name).classList.add('active');
       if (btn) btn.classList.add('active');
+    }
+
+    async function loadAppVersion() {
+      if (!invoke) return;
+      try {
+        const ver = await invoke('get_app_version');
+        document.getElementById('appVersionLabel').innerText = 'v' + ver;
+      } catch (_) {}
+    }
+
+    function renderUpdateBanner(info) {
+      const titleEl = document.getElementById('updateBannerTitle');
+      const subEl = document.getElementById('updateBannerSub');
+      const btnEl = document.getElementById('installUpdateBtn');
+      if (lang === 'fa') {
+        titleEl.innerText = `نسخه جدید v${info.latest_version} آماده نصب است (فعلی: v${info.current_version})`;
+        subEl.innerText = info.release_notes ? info.release_notes.slice(0, 140) : 'نسخه جدید سندباد از GitHub Releases دانلود و نصب می‌شود.';
+        btnEl.innerText = '⬇ آپدیت خودکار';
+      } else {
+        titleEl.innerText = `Update v${info.latest_version} available (current: v${info.current_version})`;
+        subEl.innerText = info.release_notes ? info.release_notes.slice(0, 140) : 'Downloads and runs the latest Sandbad installer from GitHub Releases.';
+        btnEl.innerText = '⬇ Update Now';
+      }
+      document.getElementById('updateBanner').classList.add('show');
+    }
+
+    function dismissUpdateBanner() {
+      document.getElementById('updateBanner').classList.remove('show');
+    }
+
+    async function checkUpdates(manual) {
+      if (!invoke) return;
+      const statusEl = document.getElementById('drawerUpdateStatus');
+      const btnEl = document.getElementById('drawerCheckUpdateBtn');
+      if (manual) {
+        btnEl.disabled = true;
+        statusEl.style.color = 'var(--muted)';
+        statusEl.innerText = lang === 'fa' ? 'در حال بررسی...' : 'Checking...';
+      }
+      try {
+        const info = await invoke('check_for_updates');
+        document.getElementById('appVersionLabel').innerText = 'v' + info.current_version;
+        if (info.has_update) {
+          pendingUpdate = info;
+          renderUpdateBanner(info);
+          statusEl.style.color = 'var(--gold)';
+          statusEl.innerText = lang === 'fa' ? `نسخه v${info.latest_version} موجود است` : `v${info.latest_version} available`;
+        } else if (manual) {
+          statusEl.style.color = 'var(--green)';
+          statusEl.innerText = lang === 'fa' ? 'برنامه به‌روز است' : 'Up to date';
+        }
+      } catch (e) {
+        if (manual) {
+          statusEl.style.color = 'var(--danger)';
+          statusEl.innerText = lang === 'fa' ? 'خطا در بررسی آپدیت' : 'Check failed';
+        }
+      } finally {
+        if (manual) btnEl.disabled = false;
+      }
+    }
+
+    async function installUpdateNow() {
+      if (!invoke || !pendingUpdate) return;
+      const btnEl = document.getElementById('installUpdateBtn');
+      const subEl = document.getElementById('updateBannerSub');
+      btnEl.disabled = true;
+      btnEl.innerText = lang === 'fa' ? '⏳ در حال دانلود...' : '⏳ Downloading...';
+      subEl.innerText = lang === 'fa'
+        ? 'در حال دریافت فایل نصبی جدید؛ پس از اتمام، نصب‌کننده به‌طور خودکار باز می‌شود...'
+        : 'Downloading installer from GitHub Releases; setup will launch automatically...';
+      try {
+        await invoke('download_and_install_update', {
+          downloadUrl: pendingUpdate.download_url,
+          assetName: pendingUpdate.asset_name
+        });
+      } catch (e) {
+        btnEl.disabled = false;
+        btnEl.innerText = lang === 'fa' ? '⬇ تلاش مجدد' : '⬇ Retry Update';
+        subEl.innerText = (lang === 'fa' ? 'خطا: ' : 'Error: ') + e;
+      }
     }
 
     async function refreshSub() {
@@ -582,7 +708,9 @@
       }
     }, 1500);
 
+    loadAppVersion();
     refreshSub();
+    setTimeout(() => checkUpdates(false), 3000);
   </script>
 </body>
 </html>
