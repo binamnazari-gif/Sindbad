@@ -58,6 +58,6 @@ jobs:
           projectPath: src-tauri
           tagName: v__VERSION__
           releaseName: "Sandbad v__VERSION__"
-          releaseBody: "نسخه نصبی ویندوز سندباد (متصل به Alibaba-Subs)"
-          releaseDraft: true
+          releaseBody: "نسخه نصبی ویندوز سندباد"
+          releaseDraft: false
           prerelease: false
