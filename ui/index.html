@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
-    /* User preferred Persian font stack (drop IRANSansX-*.woff2 into ui/fonts/ for local offline Persian rendering) */
     @font-face {
       font-family: 'IRANSansX';
       src: url('./fonts/IRANSansX-Regular.woff2') format('woff2');
@@ -32,7 +31,6 @@
     }
 
     :root {
-      /* Graphite neutral ramp */
       --bg-sidebar: #0f0f10;
       --bg-page: #141415;
       --bg-card: #19191b;
@@ -46,34 +44,27 @@
       --text-secondary: #a1a1a6;
       --text-muted: #85858b;
 
-      /* Single restrained brass/amber accent from Sandbad's navigation-instrument world */
       --accent: #e5a93c;
       --accent-soft: rgba(229, 169, 60, 0.12);
 
-      /* Toned semantic colors */
       --positive: #4cc38a;
       --positive-soft: rgba(76, 195, 138, 0.12);
       --negative: #e5484d;
       --negative-soft: rgba(229, 72, 77, 0.12);
 
-      /* Typography */
       --font-en: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --font-fa: 'IRANSansX', 'IRANSans', Tahoma, system-ui, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 
-      /* Motion */
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-      /* Radius scale */
       --r-sm: 6px;
       --r-md: 8px;
       --r-lg: 12px;
       --r-xl: 16px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html, body {
       margin: 0;
@@ -95,20 +86,13 @@
       letter-spacing: 0;
     }
 
-    html[dir="rtl"] * {
-      letter-spacing: 0 !important;
-    }
+    html[dir="rtl"] * { letter-spacing: 0 !important; }
 
     .mono {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
     }
 
-    .tabular {
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Icons: Lucide 16px, 1.5 stroke, inherit text role */
     .ico {
       width: 16px;
       height: 16px;
@@ -120,11 +104,18 @@
       flex-shrink: 0;
     }
 
-    [dir="rtl"] .ico-dir {
-      transform: scaleX(-1);
+    [dir="rtl"] .ico-dir { transform: scaleX(-1); }
+
+    /* Crisp inline SVG country flags */
+    .flag-svg {
+      width: 20px;
+      height: 14px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
     }
 
-    /* App Shell: 240px sidebar + fluid workspace */
     .app-shell {
       display: flex;
       height: 100vh;
@@ -133,14 +124,15 @@
 
     /* Sidebar */
     .sidebar {
-      width: 240px;
+      width: 248px;
       flex-shrink: 0;
       background-color: var(--bg-sidebar);
       border-inline-end: 1px solid var(--hairline);
       display: flex;
       flex-direction: column;
       padding: 16px;
-      gap: 20px;
+      gap: 16px;
+      overflow-y: auto;
     }
 
     .brand {
@@ -149,6 +141,7 @@
       justify-content: space-between;
       padding-inline: 8px;
       height: 32px;
+      flex-shrink: 0;
     }
 
     .brand-left {
@@ -178,7 +171,6 @@
       color: var(--text-muted);
     }
 
-    /* Sidebar Navigation */
     .nav-group {
       display: flex;
       flex-direction: column;
@@ -224,9 +216,7 @@
       font-weight: 500;
     }
 
-    .nav-item.active .ico {
-      color: var(--accent);
-    }
+    .nav-item.active .ico { color: var(--accent); }
 
     .nav-count {
       margin-inline-start: auto;
@@ -234,7 +224,7 @@
       color: var(--text-muted);
     }
 
-    /* Sidebar Settings Section */
+    /* Sidebar System Controls */
     .sidebar-settings {
       display: flex;
       flex-direction: column;
@@ -244,7 +234,7 @@
     }
 
     .toggle-row {
-      height: 36px;
+      height: 34px;
       padding-inline: 8px;
       display: flex;
       align-items: center;
@@ -258,6 +248,24 @@
     .toggle-row:hover {
       background-color: var(--bg-card);
       color: var(--text-primary);
+    }
+
+    .fixed-loc-box {
+      padding: 4px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fixed-loc-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .fixed-loc-select {
+      height: 32px;
+      font-size: 12px;
+      padding-inline: 8px;
     }
 
     .switch {
@@ -295,11 +303,18 @@
       background-color: var(--positive);
     }
 
-    html[dir="rtl"] .switch:checked::after {
-      transform: translateX(-14px);
+    html[dir="rtl"] .switch:checked::after { transform: translateX(-14px); }
+
+    .switch-ks:checked {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
     }
 
-    /* Sidebar Footer: Connection Control Dock */
+    .switch-ks:checked::after {
+      background-color: var(--accent);
+    }
+
+    /* Connection Dock */
     .conn-dock {
       margin-top: auto;
       background-color: var(--bg-card);
@@ -308,7 +323,8 @@
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .conn-meta {
@@ -318,7 +334,6 @@
       min-width: 0;
     }
 
-    /* Signature Detail: Crisp telemetry status dot (solid, no glow) */
     .status-dot {
       width: 8px;
       height: 8px;
@@ -328,13 +343,9 @@
       transition: background-color 160ms var(--ease);
     }
 
-    .status-dot.live {
-      background-color: var(--positive);
-    }
-
-    .status-dot.busy {
-      background-color: var(--accent);
-    }
+    .status-dot.live { background-color: var(--positive); }
+    .status-dot.busy { background-color: var(--accent); }
+    .status-dot.blocked { background-color: var(--negative); }
 
     .conn-labels {
       min-width: 0;
@@ -357,6 +368,15 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .dock-traffic {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding-top: 6px;
+      border-top: 1px solid var(--hairline);
     }
 
     .dock-actions {
@@ -383,14 +403,8 @@
       white-space: nowrap;
     }
 
-    .btn:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn:focus-visible,
     .nav-item:focus-visible,
@@ -408,9 +422,7 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
 
-    .btn-primary:hover:not(:disabled) {
-      background-color: #ffffff;
-    }
+    .btn-primary:hover:not(:disabled) { background-color: #ffffff; }
 
     .btn-primary.connected {
       background-color: var(--negative-soft);
@@ -419,9 +431,7 @@
       box-shadow: none;
     }
 
-    .btn-primary.connected:hover:not(:disabled) {
-      background-color: rgba(229, 72, 77, 0.2);
-    }
+    .btn-primary.connected:hover:not(:disabled) { background-color: rgba(229, 72, 77, 0.2); }
 
     .btn-secondary {
       background-color: var(--bg-raised);
@@ -453,9 +463,7 @@
       color: #141415;
     }
 
-    .btn-accent:hover:not(:disabled) {
-      background-color: #f0b84f;
-    }
+    .btn-accent:hover:not(:disabled) { background-color: #f0b84f; }
 
     .btn-sm {
       height: 32px;
@@ -493,7 +501,7 @@
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .scroll-area {
@@ -510,8 +518,8 @@
       gap: 20px;
     }
 
-    /* Update Banner (quiet graphite + brass indicator, no hue gradient) */
-    .update-banner {
+    /* Banners (Update & Kill Switch Alert) */
+    .alert-banner {
       display: none;
       background-color: var(--bg-card);
       border: 1px solid var(--hairline-strong);
@@ -524,45 +532,19 @@
       flex-wrap: wrap;
     }
 
-    .update-banner.show {
-      display: flex;
-    }
+    .alert-banner.show { display: flex; }
+    .alert-banner.danger { border-inline-start-color: var(--negative); }
 
-    .update-copy {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .update-title {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-primary);
-    }
-
-    .update-desc {
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    .update-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .alert-copy { display: flex; flex-direction: column; gap: 4px; }
+    .alert-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .alert-desc { font-size: 12px; color: var(--text-secondary); }
+    .alert-controls { display: flex; align-items: center; gap: 8px; }
 
     /* Pages */
-    .page {
-      display: none;
-      flex-direction: column;
-      gap: 20px;
-    }
+    .page { display: none; flex-direction: column; gap: 20px; }
+    .page.active { display: flex; }
 
-    .page.active {
-      display: flex;
-    }
-
-    /* Moment: Live Route Telemetry Strip */
+    /* Telemetry Strip */
     .telemetry-card {
       background-color: var(--bg-card);
       border: 1px solid var(--hairline);
@@ -591,10 +573,7 @@
       min-width: 0;
     }
 
-    .route-endpoint-label {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
+    .route-endpoint-label { font-size: 12px; color: var(--text-muted); }
 
     .route-endpoint-val {
       font-size: 13px;
@@ -611,38 +590,22 @@
       min-width: 24px;
       height: 1px;
       background-color: var(--hairline-strong);
-      position: relative;
     }
 
-    .route-line.active {
-      background-color: var(--positive);
-    }
+    .route-line.active { background-color: var(--positive); }
 
     .telemetry-stats {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
       padding-top: 12px;
       border-top: 1px solid var(--hairline);
     }
 
-    .t-stat {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .t-stat-label {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .t-stat-val {
-      font-size: 18px;
-      font-weight: 500;
-      color: var(--text-primary);
-      line-height: 1.2;
-    }
+    .t-stat { display: flex; flex-direction: column; gap: 4px; }
+    .t-stat-label { font-size: 12px; color: var(--text-muted); }
+    .t-stat-val { font-size: 17px; font-weight: 500; color: var(--text-primary); line-height: 1.2; }
+    .t-stat-sub { font-size: 11px; color: var(--text-muted); }
 
     /* Country Filter Row */
     .filter-row {
@@ -655,7 +618,7 @@
 
     .filter-tab {
       height: 32px;
-      padding-inline: 12px;
+      padding-inline: 10px;
       border-radius: var(--r-md);
       border: 1px solid var(--hairline);
       background-color: var(--bg-card);
@@ -670,11 +633,7 @@
       transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
     }
 
-    .filter-tab:hover {
-      background-color: var(--bg-raised);
-      color: var(--text-primary);
-    }
-
+    .filter-tab:hover { background-color: var(--bg-raised); color: var(--text-primary); }
     .filter-tab.active {
       background-color: var(--bg-raised);
       border-color: var(--accent);
@@ -682,10 +641,7 @@
       font-weight: 500;
     }
 
-    .filter-tab .mono {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
+    .filter-tab .mono { font-size: 12px; color: var(--text-muted); }
 
     /* Server Table */
     .table-card {
@@ -698,7 +654,7 @@
     .server-table-head,
     .server-row {
       display: grid;
-      grid-template-columns: 52px minmax(0, 1fr) 92px 88px 104px;
+      grid-template-columns: 76px minmax(0, 1fr) 84px 96px 104px;
       align-items: center;
       gap: 12px;
       padding-inline: 16px;
@@ -719,12 +675,28 @@
       transition: background-color 140ms var(--ease);
     }
 
-    .server-row:last-child {
-      border-bottom: none;
-    }
+    .server-row:last-child { border-bottom: none; }
+    .server-row:hover { background-color: var(--bg-raised); }
 
-    .server-row:hover {
-      background-color: var(--bg-raised);
+    .route-endpoint.clickable {
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .route-endpoint.clickable:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--accent);
+    }
+    .conn-meta.clickable {
+      cursor: pointer;
+      border-radius: var(--r-sm);
+      padding: 4px;
+      margin: -4px;
+      transition: background-color 140ms var(--ease);
+    }
+    .conn-meta.clickable:hover { background-color: var(--bg-raised); }
+    .server-row.locate-flash {
+      background-color: rgba(229, 169, 60, 0.18) !important;
+      box-shadow: inset 3px 0 0 var(--accent) !important;
     }
 
     .server-row.selected {
@@ -732,20 +704,13 @@
       box-shadow: inset 2px 0 0 var(--accent);
     }
 
-    html[dir="rtl"] .server-row.selected {
-      box-shadow: inset -2px 0 0 var(--accent);
-    }
+    html[dir="rtl"] .server-row.selected { box-shadow: inset -2px 0 0 var(--accent); }
 
-    .code-badge {
-      display: inline-flex;
+    .region-cell {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 24px;
-      border-radius: var(--r-sm);
-      background-color: var(--bg-raised);
-      border: 1px solid var(--hairline);
-      font-size: 11px;
+      gap: 8px;
+      font-size: 12px;
       color: var(--text-secondary);
     }
 
@@ -758,38 +723,16 @@
       text-overflow: ellipsis;
     }
 
-    .proto-label {
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
+    .proto-label { font-size: 12px; color: var(--text-secondary); }
+    .ping-cell { text-align: end; font-size: 13px; }
+    .ping-ok { color: var(--positive); }
+    .ping-warn { color: var(--accent); }
+    .ping-bad { color: var(--negative); }
+    .ping-none { color: var(--text-muted); }
 
-    .ping-cell {
-      text-align: end;
-      font-size: 13px;
-    }
+    .action-cell { display: flex; justify-content: flex-end; }
 
-    .ping-ok {
-      color: var(--positive);
-    }
-
-    .ping-warn {
-      color: var(--accent);
-    }
-
-    .ping-bad {
-      color: var(--negative);
-    }
-
-    .ping-none {
-      color: var(--text-muted);
-    }
-
-    .action-cell {
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    /* Generic Card */
+    /* Cards & Forms */
     .card {
       background-color: var(--bg-card);
       border: 1px solid var(--hairline);
@@ -800,26 +743,10 @@
       gap: 16px;
     }
 
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .card-title { margin: 0; font-size: 15px; font-weight: 500; color: var(--text-primary); }
+    .card-sub { font-size: 13px; color: var(--text-secondary); }
 
-    .card-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--text-primary);
-    }
-
-    .card-sub {
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
-
-    /* Form Controls */
     textarea, select {
       width: 100%;
       background-color: var(--bg-raised);
@@ -840,16 +767,9 @@
       text-align: left;
     }
 
-    select {
-      height: 36px;
-      padding-block: 0;
-    }
+    select { height: 36px; padding-block: 0; }
+    textarea:hover, select:hover { border-color: var(--hairline-strong); }
 
-    textarea:hover, select:hover {
-      border-color: var(--hairline-strong);
-    }
-
-    /* Double VPN Chain Layout */
     .chain-grid {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -857,25 +777,10 @@
       gap: 12px;
     }
 
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .field-group { display: flex; flex-direction: column; gap: 8px; }
+    .field-label { font-size: 12px; color: var(--text-secondary); }
+    .chain-arrow { height: 36px; display: flex; align-items: center; color: var(--text-muted); }
 
-    .field-label {
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    .chain-arrow {
-      height: 36px;
-      display: flex;
-      align-items: center;
-      color: var(--text-muted);
-    }
-
-    /* Diagnostics Grid */
     .diag-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -892,17 +797,8 @@
       gap: 8px;
     }
 
-    .stat-label {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .stat-value {
-      font-size: 20px;
-      font-weight: 500;
-      color: var(--text-primary);
-      line-height: 1.2;
-    }
+    .stat-label { font-size: 12px; color: var(--text-muted); }
+    .stat-value { font-size: 20px; font-weight: 500; color: var(--text-primary); line-height: 1.2; }
 
     .log-box {
       background-color: var(--bg-sidebar);
@@ -932,25 +828,14 @@
       padding-inline: 8px;
     }
 
-    /* Scrollbar restraint */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(237, 237, 237, 0.12);
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(237, 237, 237, 0.22);
-    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(237, 237, 237, 0.12); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(237, 237, 237, 0.22); }
 
-    @media (max-width: 820px) {
-      .sidebar { width: 208px; }
-      .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 860px) {
+      .sidebar { width: 216px; }
+      .telemetry-stats, .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .chain-grid { grid-template-columns: 1fr; }
       .chain-arrow { display: none; }
     }
@@ -958,7 +843,7 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left / Start Sidebar -->
+    <!-- Sidebar -->
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-left">
@@ -968,9 +853,9 @@
               <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
             </svg>
           </div>
-          <span class="brand-name" id="brandName">Sandbad</span>
+          <span class="brand-name">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v0.1.0</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v2</bdi></span>
       </div>
 
       <nav class="nav-group" aria-label="Primary">
@@ -997,9 +882,17 @@
 
       <div class="sidebar-settings">
         <div class="nav-label" data-i18n="navSystem">System</div>
+        <div class="fixed-loc-box">
+          <label class="fixed-loc-label" for="fixedLocSelect" data-i18n="fixedLocation">Fixed location</label>
+          <select id="fixedLocSelect" class="fixed-loc-select" onchange="onFixedLocationChange()"></select>
+        </div>
+        <label class="toggle-row">
+          <span data-i18n="killSwitch">Kill switch</span>
+          <input type="checkbox" class="switch switch-ks" id="killSwitch" />
+        </label>
         <label class="toggle-row">
           <span data-i18n="tunLabel">TUN mode</span>
-          <input type="checkbox" class="switch" id="tunMode" />
+          <input type="checkbox" class="switch" id="tunMode" checked />
         </label>
         <label class="toggle-row">
           <span data-i18n="bypassLabel">Bypass Iran</span>
@@ -1018,12 +911,16 @@
 
       <!-- Connection Dock -->
       <div class="conn-dock">
-        <div class="conn-meta">
+        <div class="conn-meta clickable" onclick="jumpToConnectedServer()" title="Jump to active server">
           <span id="dockDot" class="status-dot"></span>
           <div class="conn-labels">
             <span class="conn-state" id="dockState">Disconnected</span>
             <span class="conn-node" id="dockNode"><bdi>No server selected</bdi></span>
           </div>
+        </div>
+        <div class="dock-traffic mono">
+          <span id="dockDown"><bdi dir="ltr">DL 0 B/s</bdi></span>
+          <span id="dockUp"><bdi dir="ltr">UL 0 B/s</bdi></span>
         </div>
         <div class="dock-actions">
           <button class="btn btn-primary" id="powerBtn" onclick="toggleConnect()">
@@ -1038,7 +935,7 @@
       </div>
     </aside>
 
-    <!-- Fluid Main Workspace -->
+    <!-- Main Workspace -->
     <div class="workspace">
       <header class="topbar">
         <h1 class="page-heading" id="pageTitle">Subscriptions</h1>
@@ -1047,9 +944,13 @@
             <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><polyline points="21 3 21 8 16 8"></polyline></svg>
             <span data-i18n="refresh">Refresh</span>
           </button>
+          <button class="btn btn-secondary btn-sm" id="realDelayBtn" onclick="testRealDelays()">
+            <svg class="ico" viewBox="0 0 24 24" style="color:var(--accent);"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg>
+            <span data-i18n="realDelay">Real delay</span>
+          </button>
           <button class="btn btn-ghost" onclick="testAllPings()">
             <svg class="ico" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-            <span data-i18n="testDelays">Test delays</span>
+            <span data-i18n="tcpPing">TCP ping</span>
           </button>
           <button class="btn btn-ghost" onclick="sortByPing()">
             <svg class="ico" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"></path><path d="M7 20V4"></path><path d="M11 4h10"></path><path d="M11 8h7"></path><path d="M11 12h4"></path></svg>
@@ -1064,13 +965,25 @@
 
       <main class="scroll-area">
         <div class="container">
-          <!-- GitHub Releases Update Banner -->
-          <div id="updateBanner" class="update-banner">
-            <div class="update-copy">
-              <div class="update-title" id="updateBannerTitle"></div>
-              <div class="update-desc" id="updateBannerSub"></div>
+          <!-- Kill Switch Alert Banner -->
+          <div id="ksBanner" class="alert-banner danger">
+            <div class="alert-copy">
+              <div class="alert-title" data-i18n="ksAlertTitle">Kill switch active — internet blocked</div>
+              <div class="alert-desc" data-i18n="ksAlertDesc">The VPN tunnel dropped unexpectedly. Reconnect or disable Kill switch to restore direct access</div>
             </div>
-            <div class="update-controls">
+            <div class="alert-controls">
+              <button class="btn btn-primary btn-sm" onclick="connectNow()" data-i18n="reconnect">Reconnect</button>
+              <button class="btn btn-secondary btn-sm" onclick="disconnectNow()" data-i18n="restoreNet">Restore internet</button>
+            </div>
+          </div>
+
+          <!-- GitHub Releases Update Banner -->
+          <div id="updateBanner" class="alert-banner">
+            <div class="alert-copy">
+              <div class="alert-title" id="updateBannerTitle"></div>
+              <div class="alert-desc" id="updateBannerSub"></div>
+            </div>
+            <div class="alert-controls">
               <button class="btn btn-accent btn-sm" id="installUpdateBtn" onclick="installUpdateNow()">Update now</button>
               <button class="btn btn-ghost btn-sm" onclick="dismissUpdateBanner()" aria-label="Dismiss">
                 <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -1080,7 +993,6 @@
 
           <!-- PAGE 1: SUBSCRIPTIONS -->
           <section id="page-subs" class="page active">
-            <!-- Moment: Route & Connection Telemetry -->
             <div class="telemetry-card">
               <div class="route-diagram">
                 <div class="route-endpoint">
@@ -1091,12 +1003,13 @@
                   </div>
                 </div>
                 <div class="route-line" id="routeLine1"></div>
-                <div class="route-endpoint">
+                <div class="route-endpoint clickable" onclick="jumpToConnectedServer()" title="Jump to active server">
                   <span id="heroDot" class="status-dot"></span>
                   <div>
                     <div class="route-endpoint-label" data-i18n="activeNode">Active node</div>
                     <div class="route-endpoint-val" id="heroNodeName"><bdi>Not connected</bdi></div>
                   </div>
+                  <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);margin-inline-start:4px;"><circle cx="12" cy="12" r="7"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
                 </div>
                 <div class="route-line" id="routeLine2"></div>
                 <div class="route-endpoint">
@@ -1110,16 +1023,24 @@
 
               <div class="telemetry-stats">
                 <div class="t-stat">
-                  <span class="t-stat-label" data-i18n="statTotal">Available nodes</span>
-                  <span class="t-stat-val mono" id="statTotalCount">0</span>
+                  <span class="t-stat-label" data-i18n="statDownload">Download</span>
+                  <span class="t-stat-val mono ping-ok" id="statDownSpeed"><bdi dir="ltr">0 B/s</bdi></span>
+                  <span class="t-stat-sub mono" id="statDownTotal"><bdi dir="ltr">Total 0 B</bdi></span>
+                </div>
+                <div class="t-stat">
+                  <span class="t-stat-label" data-i18n="statUpload">Upload</span>
+                  <span class="t-stat-val mono" id="statUpSpeed"><bdi dir="ltr">0 B/s</bdi></span>
+                  <span class="t-stat-sub mono" id="statUpTotal"><bdi dir="ltr">Total 0 B</bdi></span>
                 </div>
                 <div class="t-stat">
                   <span class="t-stat-label" data-i18n="statResponsive">Responsive nodes</span>
                   <span class="t-stat-val mono" id="statAliveCount">—</span>
+                  <span class="t-stat-sub mono" id="statTotalSub">0 total</span>
                 </div>
                 <div class="t-stat">
                   <span class="t-stat-label" data-i18n="statBestPing">Lowest delay</span>
                   <span class="t-stat-val mono" id="statBestPing">—</span>
+                  <span class="t-stat-sub" id="statDelayMode">Real / TCP</span>
                 </div>
               </div>
             </div>
@@ -1144,14 +1065,14 @@
               <div class="card-header">
                 <div>
                   <h2 class="card-title" data-i18n="importTitle">Import custom configs</h2>
-                  <div class="card-sub" data-i18n="importSub">Supports VLESS, Trojan, VMess, Hysteria2, and Base64 bundles</div>
+                  <div class="card-sub" data-i18n="importSub">Supports VLESS, Trojan, VMess, Hysteria2, Shadowsocks, and Base64</div>
                 </div>
                 <button class="btn btn-secondary btn-sm" onclick="pasteFromClipboard()">
                   <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                   <span data-i18n="pasteClipboard">Paste clipboard</span>
                 </button>
               </div>
-              <textarea id="customInput" placeholder="vless://... or trojan://... or Base64 subscription"></textarea>
+              <textarea id="customInput" placeholder="vless://... or trojan://... or vmess://..."></textarea>
               <div style="display:flex;justify-content:flex-end;">
                 <button class="btn btn-primary" onclick="addCustomConfigs()">
                   <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -1201,9 +1122,9 @@
               </div>
 
               <div style="display:flex;gap:8px;justify-content:flex-end;">
-                <button class="btn btn-secondary" onclick="testAllPings()">
-                  <svg class="ico" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-                  <span data-i18n="scanPairs">Scan delays</span>
+                <button class="btn btn-secondary" onclick="testRealDelays()">
+                  <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg>
+                  <span data-i18n="scanPairs">Test real delays</span>
                 </button>
                 <button class="btn btn-primary" onclick="connectDoubleNow()">
                   <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -1213,7 +1134,7 @@
             </div>
           </section>
 
-          <!-- PAGE 4: DIAGNOSTICS & LOGCAT -->
+          <!-- PAGE 4: DIAGNOSTICS -->
           <section id="page-monitor" class="page">
             <div style="display:flex;align-items:center;justify-content:space-between;">
               <span class="card-sub" data-i18n="diagSub">Verify direct internet, local proxy port 10808, and endpoint reachability</span>
@@ -1265,22 +1186,72 @@
     const invoke = window.__TAURI__?.core?.invoke;
     let servers = [];
     let pings = {};
+    let pingTypes = {}; // 'real' | 'tcp'
     let selectedId = null;
     let activeCountry = 'ALL';
+    let fixedLocation = localStorage.getItem('sandbad_fixed_loc') || 'AUTO';
     let activeTab = 'subs';
     let isConnected = false;
+    let killSwitchTriggered = false;
     let lang = 'en';
     let pendingUpdate = null;
 
+    // Inline crisp SVG country flags (renders vividly on Windows where flag emojis fail)
+    const FLAG_SVGS = {
+      DE: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="4.67" fill="#18181b"/><rect y="4.67" width="20" height="4.67" fill="#dc2626"/><rect y="9.33" width="20" height="4.67" fill="#facc15"/></svg>',
+      US: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#b91c1c"/><rect y="2" width="20" height="2" fill="#f8fafc"/><rect y="6" width="20" height="2" fill="#f8fafc"/><rect y="10" width="20" height="2" fill="#f8fafc"/><rect width="9" height="8" fill="#1e3a8a"/></svg>',
+      NL: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="4.67" fill="#ae1c28"/><rect y="4.67" width="20" height="4.67" fill="#f8fafc"/><rect y="9.33" width="20" height="4.67" fill="#21468b"/></svg>',
+      FR: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="6.67" height="14" fill="#1d4ed8"/><rect x="6.67" width="6.67" height="14" fill="#f8fafc"/><rect x="13.33" width="6.67" height="14" fill="#dc2626"/></svg>',
+      GB: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#1e3a8a"/><path d="M0 0L20 14M20 0L0 14" stroke="#f8fafc" stroke-width="2.6"/><path d="M0 0L20 14M20 0L0 14" stroke="#dc2626" stroke-width="1.2"/><path d="M10 0V14M0 7H20" stroke="#f8fafc" stroke-width="3.6"/><path d="M10 0V14M0 7H20" stroke="#dc2626" stroke-width="2"/></svg>',
+      JP: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#f8fafc"/><circle cx="10" cy="7" r="3.8" fill="#dc2626"/></svg>',
+      SG: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="7" fill="#ef4444"/><rect y="7" width="20" height="7" fill="#f8fafc"/><circle cx="5.2" cy="3.5" r="2.1" fill="#f8fafc"/><circle cx="6.2" cy="3.5" r="1.7" fill="#ef4444"/></svg>',
+      KR: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#f8fafc"/><circle cx="10" cy="7" r="3.4" fill="#dc2626"/><path d="M6.6 7a3.4 3.4 0 0 0 6.8 0z" fill="#1d4ed8"/></svg>',
+      HK: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#dc2626"/><circle cx="10" cy="7" r="2.8" fill="#f8fafc"/></svg>',
+      CA: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="5" height="14" fill="#dc2626"/><rect x="5" width="10" height="14" fill="#f8fafc"/><rect x="15" width="5" height="14" fill="#dc2626"/><polygon points="10,3.5 11.4,7 13,6.5 11.2,9 11.5,10.5 8.5,10.5 8.8,9 7,6.5 8.6,7" fill="#dc2626"/></svg>',
+      AU: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#1e3a8a"/><rect width="9" height="7" fill="#1e40af"/><path d="M4.5 0V7M0 3.5H9" stroke="#f8fafc" stroke-width="1.8"/><path d="M4.5 0V7M0 3.5H9" stroke="#dc2626" stroke-width="1"/><circle cx="15" cy="5" r="1.1" fill="#f8fafc"/><circle cx="14" cy="10" r="1.2" fill="#f8fafc"/></svg>',
+      IT: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="6.67" height="14" fill="#16a34a"/><rect x="6.67" width="6.67" height="14" fill="#f8fafc"/><rect x="13.33" width="6.67" height="14" fill="#dc2626"/></svg>',
+      SE: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#0284c7"/><rect x="5.5" width="2.8" height="14" fill="#facc15"/><rect y="5.6" width="20" height="2.8" fill="#facc15"/></svg>',
+      PL: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="7" fill="#f8fafc"/><rect y="7" width="20" height="7" fill="#dc2626"/></svg>',
+      CH: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#dc2626"/><rect x="8.5" y="3" width="3" height="8" fill="#f8fafc"/><rect x="6" y="5.5" width="8" height="3" fill="#f8fafc"/></svg>',
+      LT: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="4.67" fill="#facc15"/><rect y="4.67" width="20" height="4.67" fill="#16a34a"/><rect y="9.33" width="20" height="4.67" fill="#dc2626"/></svg>',
+      TR: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#dc2626"/><circle cx="8" cy="7" r="3.4" fill="#f8fafc"/><circle cx="9.2" cy="7" r="2.7" fill="#dc2626"/><polygon points="12.8,5.8 13.4,7 14.7,7 13.6,7.8 14,9 12.8,8.2 11.7,9 12.1,7.8 11,7 12.3,7" fill="#f8fafc"/></svg>',
+      FI: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#f8fafc"/><rect x="5.5" width="3" height="14" fill="#1d4ed8"/><rect y="5.5" width="20" height="3" fill="#1d4ed8"/></svg>',
+      AE: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="5" height="14" fill="#dc2626"/><rect x="5" width="15" height="4.67" fill="#16a34a"/><rect x="5" y="4.67" width="15" height="4.67" fill="#f8fafc"/><rect x="5" y="9.33" width="15" height="4.67" fill="#18181b"/></svg>',
+      RU: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="4.67" fill="#f8fafc"/><rect y="4.67" width="20" height="4.67" fill="#1d4ed8"/><rect y="9.33" width="20" height="4.67" fill="#dc2626"/></svg>',
+      GL: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#232325"/><circle cx="10" cy="7" r="4.5" fill="none" stroke="#85858b" stroke-width="1.2"/><path d="M5.5 7h9M10 2.5a6 6 0 0 1 0 9a6 6 0 0 1 0-9" fill="none" stroke="#85858b" stroke-width="1"/></svg>'
+    };
+
+    function getFlagSvg(code) {
+      return FLAG_SVGS[code] || FLAG_SVGS.GL;
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      let i = 0;
+      let val = bytes;
+      while (val >= 1024 && i < units.length - 1) {
+        val /= 1024;
+        i++;
+      }
+      return `${val >= 100 || i === 0 ? Math.round(val) : val.toFixed(1)} ${units[i]}`;
+    }
+
+    function formatSpeed(bps) {
+      return formatBytes(bps) + '/s';
+    }
+
     const I18N = {
       en: {
-        brand: 'Sandbad',
         navWorkspace: 'Workspace',
         navSystem: 'System',
         tabSubs: 'Subscriptions',
         tabConfigs: 'Configs',
         tabDouble: 'Double VPN',
         tabMonitor: 'Diagnostics',
+        fixedLocation: 'Fixed location',
+        autoAny: 'Auto (Any region)',
+        killSwitch: 'Kill switch',
         tunLabel: 'TUN mode',
         bypassLabel: 'Bypass Iran',
         langToggle: 'Persian (فارسی)',
@@ -1291,11 +1262,12 @@
         connected: 'Connected',
         disconnected: 'Disconnected',
         connecting: 'Connecting',
-        scanning: 'Scanning',
+        scanning: 'Testing real delay',
         notConnected: 'Not connected',
         noServer: 'No server selected',
         refresh: 'Refresh',
-        testDelays: 'Test delays',
+        realDelay: 'Real delay',
+        tcpPing: 'TCP ping',
         sortPing: 'Sort',
         cleanDead: 'Clean dead',
         localProxy: 'Local proxy',
@@ -1304,7 +1276,8 @@
         modeProxy: 'System proxy',
         modeTun: 'TUN interface',
         modeDouble: 'Double chain',
-        statTotal: 'Available nodes',
+        statDownload: 'Download',
+        statUpload: 'Upload',
         statResponsive: 'Responsive nodes',
         statBestPing: 'Lowest delay',
         colRegion: 'Region',
@@ -1317,7 +1290,7 @@
         emptySubs: 'No subscription servers loaded yet',
         emptyCustom: 'No custom configs added yet',
         importTitle: 'Import custom configs',
-        importSub: 'Supports VLESS, Trojan, VMess, Hysteria2, and Base64 bundles',
+        importSub: 'Supports VLESS, Trojan, VMess, Hysteria2, Shadowsocks, and Base64',
         pasteClipboard: 'Paste clipboard',
         addConfigs: 'Add configs',
         doubleTitle: 'Double VPN chain',
@@ -1325,7 +1298,7 @@
         enableChain: 'Enable chain',
         hop1Label: 'Entry node (Hop 1)',
         hop2Label: 'Exit node (Hop 2)',
-        scanPairs: 'Scan delays',
+        scanPairs: 'Test real delays',
         connectChain: 'Connect chain',
         diagSub: 'Verify direct internet, local proxy port 10808, and endpoint reachability',
         retest: 'Run test',
@@ -1343,16 +1316,22 @@
         updateFailed: 'Check failed',
         updateNow: 'Update now',
         downloading: 'Downloading',
-        retryUpdate: 'Retry'
+        retryUpdate: 'Retry',
+        ksAlertTitle: 'Kill switch active — internet blocked',
+        ksAlertDesc: 'The VPN tunnel dropped unexpectedly. Reconnect or restore direct internet access',
+        reconnect: 'Reconnect',
+        restoreNet: 'Restore internet'
       },
       fa: {
-        brand: 'سندباد',
         navWorkspace: 'فضای کار',
         navSystem: 'تنظیمات سیستم',
         tabSubs: 'اشتراک‌ها',
         tabConfigs: 'کانفیگ دستی',
         tabDouble: 'دابل وی‌پی‌ان',
         tabMonitor: 'عیب‌یابی',
+        fixedLocation: 'لوکیشن ثابت',
+        autoAny: 'خودکار (همه کشورها)',
+        killSwitch: 'کیل سوییچ',
         tunLabel: 'حالت TUN',
         bypassLabel: 'عبور مستقیم ایران',
         langToggle: 'English',
@@ -1363,11 +1342,12 @@
         connected: 'متصل',
         disconnected: 'قطع',
         connecting: 'در حال اتصال',
-        scanning: 'در حال اسکن',
+        scanning: 'تست ریل دیلی',
         notConnected: 'متصل نیست',
         noServer: 'سروری انتخاب نشده',
         refresh: 'بروزرسانی',
-        testDelays: 'تست تاخیر',
+        realDelay: 'ریل دیلی',
+        tcpPing: 'پینگ TCP',
         sortPing: 'مرتب‌سازی',
         cleanDead: 'حذف خراب‌ها',
         localProxy: 'پروکسی محلی',
@@ -1376,7 +1356,8 @@
         modeProxy: 'پروکسی سیستم',
         modeTun: 'رابط TUN',
         modeDouble: 'زنجیره دابل',
-        statTotal: 'کل سرورها',
+        statDownload: 'دانلود',
+        statUpload: 'آپلود',
         statResponsive: 'سرورهای پاسخگو',
         statBestPing: 'کمترین تاخیر',
         colRegion: 'منطقه',
@@ -1389,7 +1370,7 @@
         emptySubs: 'هنوز سروری از اشتراک بارگذاری نشده است',
         emptyCustom: 'هنوز کانفیگ دستی اضافه نشده است',
         importTitle: 'افزودن کانفیگ دستی',
-        importSub: 'پشتیبانی از VLESS، Trojan، VMess، Hysteria2 و اشتراک Base64',
+        importSub: 'پشتیبانی از VLESS، Trojan، VMess، Hysteria2، Shadowsocks و Base64',
         pasteClipboard: 'چسباندن از حافظه',
         addConfigs: 'افزودن کانفیگ',
         doubleTitle: 'زنجیره دابل وی‌پی‌ان',
@@ -1397,7 +1378,7 @@
         enableChain: 'فعال‌سازی زنجیره',
         hop1Label: 'سرور ورودی (Hop 1)',
         hop2Label: 'سرور خروجی (Hop 2)',
-        scanPairs: 'اسکن تاخیرها',
+        scanPairs: 'تست ریل دیلی',
         connectChain: 'اتصال زنجیره‌ای',
         diagSub: 'بررسی اینترنت پایه، پورت پروکسی محلی 10808 و دسترسی سرویس‌ها',
         retest: 'اجرای تست',
@@ -1415,7 +1396,11 @@
         updateFailed: 'خطا در بررسی',
         updateNow: 'نصب آپدیت',
         downloading: 'در حال دانلود',
-        retryUpdate: 'تلاش مجدد'
+        retryUpdate: 'تلاش مجدد',
+        ksAlertTitle: 'کیل سوییچ فعال شد — اینترنت مسدود است',
+        ksAlertDesc: 'تونل وی‌پی‌ان ناگهانی قطع شد؛ برای جلوگیری از نشت آی‌پی، دوباره وصل شو یا اینترنت را آزاد کن',
+        reconnect: 'اتصال مجدد',
+        restoreNet: 'آزادسازی اینترنت'
       }
     };
 
@@ -1435,26 +1420,15 @@
     function applyTranslations() {
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-      document.getElementById('brandName').textContent = t('brand');
       document.getElementById('langToggleLabel').textContent = t('langToggle');
-
       document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        el.textContent = t(key);
+        el.textContent = t(el.getAttribute('data-i18n'));
       });
-
-      const titleKeyMap = {
-        subs: 'tabSubs',
-        configs: 'tabConfigs',
-        double: 'tabDouble',
-        monitor: 'tabMonitor'
-      };
+      const titleKeyMap = { subs: 'tabSubs', configs: 'tabConfigs', double: 'tabDouble', monitor: 'tabMonitor' };
       document.getElementById('pageTitle').textContent = t(titleKeyMap[activeTab] || 'tabSubs');
       updateConnectionVisuals();
       renderAll();
-      if (pendingUpdate && pendingUpdate.has_update) {
-        renderUpdateBanner(pendingUpdate);
-      }
+      if (pendingUpdate && pendingUpdate.has_update) renderUpdateBanner(pendingUpdate);
     }
 
     function toggleLang() {
@@ -1468,14 +1442,15 @@
       document.querySelectorAll('.nav-item[data-tab]').forEach(b => b.classList.remove('active'));
       document.getElementById('page-' + name).classList.add('active');
       if (btn) btn.classList.add('active');
-
-      const titleKeyMap = {
-        subs: 'tabSubs',
-        configs: 'tabConfigs',
-        double: 'tabDouble',
-        monitor: 'tabMonitor'
-      };
+      const titleKeyMap = { subs: 'tabSubs', configs: 'tabConfigs', double: 'tabDouble', monitor: 'tabMonitor' };
       document.getElementById('pageTitle').textContent = t(titleKeyMap[name] || 'tabSubs');
+    }
+
+    function onFixedLocationChange() {
+      fixedLocation = document.getElementById('fixedLocSelect').value;
+      localStorage.setItem('sandbad_fixed_loc', fixedLocation);
+      activeCountry = fixedLocation === 'AUTO' ? 'ALL' : fixedLocation;
+      renderAll();
     }
 
     function updateConnectionVisuals() {
@@ -1486,15 +1461,27 @@
       const btn = document.getElementById('powerBtn');
       const label = document.getElementById('powerLabel');
       const icon = document.getElementById('powerIcon');
+      const ksBanner = document.getElementById('ksBanner');
       const srv = servers.find(s => s.id === selectedId);
       const doubleOn = document.getElementById('doubleEnabled').checked;
       const tunOn = document.getElementById('tunMode').checked;
+
+      ksBanner.classList.toggle('show', killSwitchTriggered);
 
       document.getElementById('heroRoutingMode').textContent = doubleOn
         ? t('modeDouble')
         : (tunOn ? t('modeTun') : t('modeProxy'));
 
-      if (isConnected) {
+      if (killSwitchTriggered) {
+        dockDot.className = 'status-dot blocked';
+        heroDot.className = 'status-dot blocked';
+        r1.classList.remove('active');
+        r2.classList.remove('active');
+        document.getElementById('dockState').textContent = t('killSwitch');
+        btn.classList.add('connected');
+        label.textContent = t('restoreNet');
+        icon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1"></rect>';
+      } else if (isConnected) {
         dockDot.className = 'status-dot live';
         heroDot.className = 'status-dot live';
         r1.classList.add('active');
@@ -1520,11 +1507,46 @@
       }
     }
 
+    function formatShortVersion(ver) {
+      const parts = String(ver || '2.0.0').replace(/^v/i, '').split('.');
+      if (parts.length === 3 && parts[1] === '0' && parts[2] === '0') {
+        return 'v' + parts[0];
+      }
+      return 'v' + String(ver).replace(/^v/i, '');
+    }
+
+    function jumpToConnectedServer() {
+      if (!selectedId) return;
+      const srv = servers.find(s => s.id === selectedId);
+      if (!srv) return;
+
+      const targetTab = srv.source === 'custom' ? 'configs' : 'subs';
+      const tabBtn = document.querySelector(`.nav-item[data-tab="${targetTab}"]`);
+      showTab(targetTab, tabBtn);
+
+      if (targetTab === 'subs' && activeCountry !== 'ALL' && activeCountry !== srv.country) {
+        activeCountry = 'ALL';
+        renderAll();
+      }
+
+      requestAnimationFrame(() => {
+        const rows = document.querySelectorAll('.server-row');
+        for (const row of rows) {
+          if (row.getAttribute('data-server-id') === selectedId) {
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            row.classList.add('locate-flash');
+            setTimeout(() => row.classList.remove('locate-flash'), 1200);
+            break;
+          }
+        }
+      });
+    }
+
     async function loadAppVersion() {
       if (!invoke) return;
       try {
         const ver = await invoke('get_app_version');
-        document.getElementById('appVersionLabel').innerHTML = `<bdi dir="ltr">v${escapeHtml(ver)}</bdi>`;
+        document.getElementById('appVersionLabel').innerHTML = `<bdi dir="ltr">${escapeHtml(formatShortVersion(ver))}</bdi>`;
       } catch (_) {}
     }
 
@@ -1533,10 +1555,10 @@
       const subEl = document.getElementById('updateBannerSub');
       const btnEl = document.getElementById('installUpdateBtn');
       if (lang === 'fa') {
-        titleEl.innerHTML = `نسخه جدید <bdi dir="ltr" class="mono">v${escapeHtml(info.latest_version)}</bdi> آماده نصب است`;
+        titleEl.innerHTML = `نسخه جدید <bdi dir="ltr" class="mono">${escapeHtml(formatShortVersion(info.latest_version))}</bdi> آماده نصب است`;
         subEl.textContent = info.release_notes ? info.release_notes.slice(0, 140) : 'نسخه جدید سندباد از GitHub Releases دانلود و نصب می‌شود';
       } else {
-        titleEl.innerHTML = `Version <bdi dir="ltr" class="mono">v${escapeHtml(info.latest_version)}</bdi> is available`;
+        titleEl.innerHTML = `Version <bdi dir="ltr" class="mono">${escapeHtml(formatShortVersion(info.latest_version))}</bdi> is available`;
         subEl.textContent = info.release_notes ? info.release_notes.slice(0, 140) : 'Downloads and runs the latest Sandbad installer from GitHub Releases';
       }
       btnEl.textContent = t('updateNow');
@@ -1558,12 +1580,12 @@
       }
       try {
         const info = await invoke('check_for_updates');
-        document.getElementById('appVersionLabel').innerHTML = `<bdi dir="ltr">v${escapeHtml(info.current_version)}</bdi>`;
+        document.getElementById('appVersionLabel').innerHTML = `<bdi dir="ltr">${escapeHtml(formatShortVersion(info.current_version))}</bdi>`;
         if (info.has_update) {
           pendingUpdate = info;
           renderUpdateBanner(info);
           statusEl.style.color = 'var(--accent)';
-          statusEl.innerHTML = `<bdi dir="ltr" class="mono">v${escapeHtml(info.latest_version)}</bdi>`;
+          statusEl.innerHTML = `<bdi dir="ltr" class="mono">${escapeHtml(formatShortVersion(info.latest_version))}</bdi>`;
         } else if (manual) {
           statusEl.style.color = 'var(--positive)';
           statusEl.textContent = t('upToDate');
@@ -1605,6 +1627,9 @@
         const subList = await invoke('fetch_sub');
         const customOnly = servers.filter(s => s.source === 'custom');
         servers = [...customOnly, ...subList];
+        if (fixedLocation !== 'AUTO') {
+          activeCountry = fixedLocation;
+        }
         if (!selectedId && servers.length > 0) selectedId = servers[0].id;
         renderAll();
         updateConnectionVisuals();
@@ -1619,7 +1644,7 @@
 
       document.getElementById('navSubsCount').textContent = subServers.length;
       document.getElementById('navCustomCount').textContent = customServers.length;
-      document.getElementById('statTotalCount').textContent = servers.length;
+      document.getElementById('statTotalSub').textContent = `${servers.length} total`;
 
       const alivePings = Object.values(pings).filter(v => typeof v === 'number' && v > 0);
       document.getElementById('statAliveCount').textContent = alivePings.length > 0 ? alivePings.length : '—';
@@ -1629,11 +1654,23 @@
 
       const counts = {};
       servers.forEach(s => { counts[s.country] = (counts[s.country] || 0) + 1; });
+      const sortedCountries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+      // Fixed Location dropdown options
+      const locSelect = document.getElementById('fixedLocSelect');
+      const locOpts = [`<option value="AUTO">${escapeHtml(t('autoAny'))}</option>`];
+      sortedCountries.forEach(([c, n]) => {
+        locOpts.push(`<option value="${escapeHtml(c)}">${escapeHtml(c)} (${n})</option>`);
+      });
+      locSelect.innerHTML = locOpts.join('');
+      locSelect.value = sortedCountries.some(([c]) => c === fixedLocation) ? fixedLocation : 'AUTO';
+
+      // Country Filter Pills with crisp SVG flags
       const pills = [
         `<button class="filter-tab ${activeCountry === 'ALL' ? 'active' : ''}" onclick="setCountry('ALL')">${escapeHtml(t('allRegions'))} <span class="mono">${servers.length}</span></button>`
       ];
-      Object.entries(counts).sort((a, b) => b[1] - a[1]).forEach(([c, n]) => {
-        pills.push(`<button class="filter-tab ${activeCountry === c ? 'active' : ''}" onclick="setCountry('${escapeHtml(c)}')">${escapeHtml(c)} <span class="mono">${n}</span></button>`);
+      sortedCountries.forEach(([c, n]) => {
+        pills.push(`<button class="filter-tab ${activeCountry === c ? 'active' : ''}" onclick="setCountry('${escapeHtml(c)}')">${getFlagSvg(c)} <span>${escapeHtml(c)}</span> <span class="mono">${n}</span></button>`);
       });
       document.getElementById('countryPills').innerHTML = pills.join('');
 
@@ -1659,11 +1696,13 @@
 
     function renderRow(s) {
       const p = pings[s.id];
+      const pType = pingTypes[s.id];
       let pingHtml = `<span class="ping-none">—</span>`;
       if (typeof p === 'number') {
         if (p > 0) {
-          const cls = p <= 450 ? 'ping-ok' : 'ping-warn';
-          pingHtml = `<span class="${cls}"><bdi dir="ltr">${p} ms</bdi></span>`;
+          const cls = p <= 650 ? 'ping-ok' : 'ping-warn';
+          const tag = pType === 'real' ? 'R ' : '';
+          pingHtml = `<span class="${cls}"><bdi dir="ltr">${tag}${p} ms</bdi></span>`;
         } else {
           pingHtml = `<span class="ping-bad">${escapeHtml(t('timeout'))}</span>`;
         }
@@ -1672,8 +1711,8 @@
       const isLiveRow = isSel && isConnected;
       const cleanName = s.name.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').trim() || s.name;
       return `
-        <div class="server-row ${isSel ? 'selected' : ''}" onclick="selectAndConnect('${escapeHtml(s.id)}', false)">
-          <div><span class="code-badge mono">${escapeHtml(s.country)}</span></div>
+        <div class="server-row ${isSel ? 'selected' : ''}" data-server-id="${escapeHtml(s.id)}" onclick="selectAndConnect('${escapeHtml(s.id)}', false)">
+          <div class="region-cell">${getFlagSvg(s.country)}<span class="mono">${escapeHtml(s.country)}</span></div>
           <div class="srv-name" title="${escapeHtml(cleanName)}"><bdi>${escapeHtml(cleanName)}</bdi></div>
           <div class="proto-label mono">${escapeHtml(s.protocol)}</div>
           <div class="ping-cell mono">${pingHtml}</div>
@@ -1719,17 +1758,66 @@
       updateConnectionVisuals();
     }
 
+    function getCandidatePool() {
+      if (fixedLocation !== 'AUTO') {
+        const byFixed = servers.filter(s => s.country === fixedLocation);
+        if (byFixed.length > 0) return byFixed;
+      }
+      if (activeCountry !== 'ALL') {
+        const byActive = servers.filter(s => s.country === activeCountry);
+        if (byActive.length > 0) return byActive;
+      }
+      return servers;
+    }
+
     async function testAllPings() {
       if (!invoke) return;
-      const batch = servers.slice(0, 35);
+      const batch = getCandidatePool().slice(0, 40);
       await Promise.all(batch.map(async s => {
         pings[s.id] = await invoke('ping_server', { host: s.host, port: s.port });
+        pingTypes[s.id] = 'tcp';
       }));
       sortByPing();
     }
 
+    async function testRealDelays() {
+      if (!invoke) return;
+      const btn = document.getElementById('realDelayBtn');
+      btn.disabled = true;
+      try {
+        const pool = getCandidatePool();
+        // Fast TCP pre-filter first so we only spawn real sing-box probes for reachable ports
+        const preBatch = pool.slice(0, 45);
+        await Promise.all(preBatch.map(async s => {
+          const tcp = await invoke('ping_server', { host: s.host, port: s.port });
+          pings[s.id] = tcp;
+          pingTypes[s.id] = 'tcp';
+        }));
+
+        const tcpAlive = preBatch
+          .filter(s => pings[s.id] > 0)
+          .sort((a, b) => pings[a.id] - pings[b.id])
+          .slice(0, 12);
+
+        // Run real HTTP-through-tunnel sing-box probes in small batches of 4
+        for (let i = 0; i < tcpAlive.length; i += 4) {
+          const chunk = tcpAlive.slice(i, i + 4);
+          await Promise.all(chunk.map(async s => {
+            pings[s.id] = await invoke('test_real_delay', { uri: s.uri });
+            pingTypes[s.id] = 'real';
+          }));
+          sortByPing();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     function sortByPing() {
       servers.sort((a, b) => {
+        const ra = pingTypes[a.id] === 'real' && pings[a.id] > 0 ? 0 : 1;
+        const rb = pingTypes[b.id] === 'real' && pings[b.id] > 0 ? 0 : 1;
+        if (ra !== rb) return ra - rb;
         const pa = pings[a.id] > 0 ? pings[a.id] : 99999;
         const pb = pings[b.id] > 0 ? pings[b.id] : 99999;
         return pa - pb;
@@ -1746,8 +1834,10 @@
       const dockDot = document.getElementById('dockDot');
       dockDot.className = 'status-dot busy';
       document.getElementById('dockState').textContent = t('scanning');
-      await testAllPings();
-      const best = servers.find(s => pings[s.id] > 0);
+      await testRealDelays();
+      const pool = getCandidatePool();
+      const best = pool.find(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
+        || pool.find(s => pings[s.id] > 0);
       if (best) {
         selectedId = best.id;
         if (isConnected) await disconnectNow();
@@ -1764,7 +1854,7 @@
     }
 
     async function toggleConnect() {
-      if (isConnected) await disconnectNow();
+      if (isConnected || killSwitchTriggered) await disconnectNow();
       else await connectNow();
     }
 
@@ -1784,10 +1874,12 @@
             uri,
             double_vpn_uri: doubleUri,
             tun_mode: document.getElementById('tunMode').checked,
-            bypass_iran: document.getElementById('bypassIran').checked
+            bypass_iran: document.getElementById('bypassIran').checked,
+            kill_switch: document.getElementById('killSwitch').checked
           }
         });
         isConnected = true;
+        killSwitchTriggered = false;
         updateConnectionVisuals();
         renderAll();
       } catch (e) {
@@ -1801,6 +1893,7 @@
       if (!invoke) return;
       await invoke('disconnect_vpn');
       isConnected = false;
+      killSwitchTriggered = false;
       updateConnectionVisuals();
       renderAll();
     }
@@ -1837,6 +1930,30 @@
     document.getElementById('tunMode').addEventListener('change', updateConnectionVisuals);
     document.getElementById('doubleEnabled').addEventListener('change', updateConnectionVisuals);
 
+    // Poll live traffic speed/totals & core status every 1s
+    setInterval(async () => {
+      if (!invoke) return;
+      try {
+        const st = await invoke('get_traffic_stats');
+        const dlSpd = formatSpeed(st.down_bps);
+        const ulSpd = formatSpeed(st.up_bps);
+        document.getElementById('dockDown').innerHTML = `<bdi dir="ltr">DL ${dlSpd}</bdi>`;
+        document.getElementById('dockUp').innerHTML = `<bdi dir="ltr">UL ${ulSpd}</bdi>`;
+        document.getElementById('statDownSpeed').innerHTML = `<bdi dir="ltr">${dlSpd}</bdi>`;
+        document.getElementById('statUpSpeed').innerHTML = `<bdi dir="ltr">${ulSpd}</bdi>`;
+        document.getElementById('statDownTotal').innerHTML = `<bdi dir="ltr">Total ${formatBytes(st.total_down)}</bdi>`;
+        document.getElementById('statUpTotal').innerHTML = `<bdi dir="ltr">Total ${formatBytes(st.total_up)}</bdi>`;
+
+        if (st.kill_switch_triggered !== killSwitchTriggered || st.connected !== isConnected) {
+          isConnected = st.connected;
+          killSwitchTriggered = st.kill_switch_triggered;
+          updateConnectionVisuals();
+          renderAll();
+        }
+      } catch (_) {}
+    }, 1000);
+
+    // Poll Core Logcat every 1.5s
     setInterval(async () => {
       if (invoke) {
         const logs = await invoke('get_logs');
