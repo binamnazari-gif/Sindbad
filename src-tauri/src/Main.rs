@@ -35,7 +35,10 @@ struct ServerConfig {
 #[derive(Debug, Deserialize)]
 struct ConnectOptions {
     uri: String,
+    #[serde(default)]
     double_vpn_uri: Option<String>,
+    #[serde(default)]
+    wireguard_conf: Option<String>,
     tun_mode: bool,
     bypass_iran: bool,
     #[serde(default)]
@@ -69,6 +72,14 @@ struct UpdateInfo {
     download_url: String,
     asset_name: String,
     release_url: String,
+}
+
+#[derive(Debug, Serialize)]
+struct WireGuardSummary {
+    valid: bool,
+    endpoint: String,
+    address: String,
+    error: String,
 }
 
 struct AppState {
@@ -180,6 +191,18 @@ fn append_log(logs_arc: &Arc<Mutex<Vec<String>>>, msg: String) {
     }
 }
 
+fn last_fatal_log(logs_arc: &Arc<Mutex<Vec<String>>>) -> Option<String> {
+    if let Ok(logs) = logs_arc.lock() {
+        for line in logs.iter().rev().take(20) {
+            let up = line.to_uppercase();
+            if up.contains("FATAL") || up.contains("ERROR") || up.contains("FAILED") {
+                return Some(line.clone());
+            }
+        }
+    }
+    None
+}
+
 fn parse_ver(v: &str) -> Vec<u32> {
     v.trim()
         .trim_start_matches(['v', 'V'])
@@ -220,6 +243,80 @@ fn build_http_client(use_proxy: bool, timeout_secs: u64) -> Result<reqwest::Clie
         builder = builder.no_proxy();
     }
     builder.build().map_err(|e| format!("HTTP client error: {}", e))
+}
+
+fn decode_b64_loose(input: &str) -> Result<Vec<u8>, String> {
+    let clean: String = input.trim().chars().filter(|c| !c.is_whitespace()).collect();
+    let padded = match clean.len() % 4 {
+        2 => format!("{}==", clean),
+        3 => format!("{}=", clean),
+        _ => clean.clone(),
+    };
+    general_purpose::STANDARD
+        .decode(&padded)
+        .or_else(|_| general_purpose::URL_SAFE.decode(&padded))
+        .or_else(|_| general_purpose::STANDARD_NO_PAD.decode(&clean))
+        .or_else(|_| general_purpose::URL_SAFE_NO_PAD.decode(&clean))
+        .map_err(|e| format!("Base64 decode error: {}", e))
+}
+
+fn sanitize_host(raw: &str) -> String {
+    raw.trim()
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .to_string()
+}
+
+fn sanitize_utls_fp(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_lowercase().as_str() {
+        "chrome" | "chrome_auto" => Some("chrome"),
+        "firefox" => Some("firefox"),
+        "edge" => Some("edge"),
+        "safari" => Some("safari"),
+        "360" => Some("360"),
+        "qq" => Some("qq"),
+        "ios" => Some("ios"),
+        "android" => Some("android"),
+        "random" => Some("random"),
+        "randomized" => Some("randomized"),
+        _ => None,
+    }
+}
+
+fn build_ws_transport(raw_path: &str, ws_host: &str) -> Value {
+    let mut path = if raw_path.trim().is_empty() {
+        "/".to_string()
+    } else {
+        raw_path.trim().to_string()
+    };
+
+    let mut max_early_data: Option<u32> = None;
+    if let Some(idx) = path.find("?ed=") {
+        let ed_part = &path[idx + 4..];
+        let digits: String = ed_part.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if let Ok(n) = digits.parse::<u32>() {
+            if n > 0 {
+                max_early_data = Some(n);
+            }
+        }
+        path = path[..idx].to_string();
+        if path.is_empty() {
+            path = "/".to_string();
+        }
+    }
+
+    let mut transport = json!({
+        "type": "ws",
+        "path": path
+    });
+    if !ws_host.trim().is_empty() {
+        transport["headers"] = json!({ "Host": ws_host.trim() });
+    }
+    if let Some(ed) = max_early_data {
+        transport["max_early_data"] = json!(ed);
+        transport["early_data_header_name"] = json!("Sec-WebSocket-Protocol");
+    }
+    transport
 }
 
 fn detect_country(name: &str) -> (String, String) {
@@ -267,12 +364,9 @@ fn parse_uri_to_server(uri: &str, idx: usize, source: &str) -> Option<ServerConf
 
     if trimmed.to_lowercase().starts_with("vmess://") {
         let b64 = trimmed[8..].split('#').next().unwrap_or("").trim();
-        let decoded = general_purpose::STANDARD
-            .decode(b64)
-            .or_else(|_| general_purpose::URL_SAFE_NO_PAD.decode(b64))
-            .ok()?;
+        let decoded = decode_b64_loose(b64).ok()?;
         let v: Value = serde_json::from_slice(&decoded).ok()?;
-        let host = v["add"].as_str()?.to_string();
+        let host = sanitize_host(v["add"].as_str()?);
         let port = v["port"]
             .as_u64()
             .or_else(|| v["port"].as_str().and_then(|s| s.parse().ok()))? as u16;
@@ -293,7 +387,10 @@ fn parse_uri_to_server(uri: &str, idx: usize, source: &str) -> Option<ServerConf
 
     let parsed = Url::parse(trimmed).ok()?;
     let scheme = parsed.scheme().to_uppercase();
-    let host = parsed.host_str()?.to_string();
+    if !matches!(scheme.as_str(), "VLESS" | "TROJAN" | "HY2" | "HYSTERIA2" | "SS") {
+        return None;
+    }
+    let host = sanitize_host(parsed.host_str()?);
     let port = parsed.port().unwrap_or(443);
     let raw_frag = parsed.fragment().unwrap_or("Node");
     let name = url::form_urlencoded::parse(format!("x={}", raw_frag).as_bytes())
@@ -318,26 +415,29 @@ fn parse_uri_to_server(uri: &str, idx: usize, source: &str) -> Option<ServerConf
 fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, String> {
     let trimmed = uri.trim();
 
-    // Handle VMess Base64 JSON format
     if trimmed.to_lowercase().starts_with("vmess://") {
         let b64 = trimmed[8..].split('#').next().unwrap_or("").trim();
-        let decoded = general_purpose::STANDARD
-            .decode(b64)
-            .or_else(|_| general_purpose::URL_SAFE_NO_PAD.decode(b64))
-            .map_err(|e| format!("Invalid VMess base64: {}", e))?;
+        let decoded = decode_b64_loose(b64)?;
         let v: Value = serde_json::from_slice(&decoded)
             .map_err(|e| format!("Invalid VMess JSON: {}", e))?;
-        let host = v["add"].as_str().ok_or("Missing VMess host")?.to_string();
+        let host = sanitize_host(v["add"].as_str().ok_or("Missing VMess host")?);
         let port = v["port"]
             .as_u64()
             .or_else(|| v["port"].as_str().and_then(|s| s.parse().ok()))
             .ok_or("Missing VMess port")? as u16;
-        let uuid = v["id"].as_str().ok_or("Missing VMess id")?.to_string();
+        let uuid = v["id"].as_str().ok_or("Missing VMess id")?.trim().to_string();
+        if uuid.is_empty() {
+            return Err("Empty VMess UUID".to_string());
+        }
         let aid = v["aid"]
             .as_u64()
             .or_else(|| v["aid"].as_str().and_then(|s| s.parse().ok()))
             .unwrap_or(0);
-        let security = v["scy"].as_str().filter(|s| !s.is_empty()).unwrap_or("auto");
+        let raw_scy = v["scy"].as_str().unwrap_or("auto").trim().to_lowercase();
+        let security = match raw_scy.as_str() {
+            "auto" | "none" | "zero" | "aes-128-gcm" | "chacha20-poly1305" => raw_scy.as_str(),
+            _ => "auto",
+        };
 
         let mut out = json!({
             "type": "vmess",
@@ -349,32 +449,48 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
             "alter_id": aid
         });
 
-        let tls_flag = v["tls"].as_str().unwrap_or("");
+        let tls_flag = v["tls"].as_str().unwrap_or("").trim().to_lowercase();
         if tls_flag == "tls" {
             let sni = v["sni"]
                 .as_str()
-                .filter(|s| !s.is_empty())
-                .or_else(|| v["host"].as_str().filter(|s| !s.is_empty()))
+                .filter(|s| !s.trim().is_empty())
+                .or_else(|| v["host"].as_str().filter(|s| !s.trim().is_empty()))
                 .unwrap_or(&host);
-            out["tls"] = json!({
+            let mut tls = json!({
                 "enabled": true,
-                "server_name": sni,
+                "server_name": sni.trim(),
                 "insecure": true
             });
+            if let Some(fp_raw) = v["fp"].as_str() {
+                if let Some(fp) = sanitize_utls_fp(fp_raw) {
+                    tls["utls"] = json!({ "enabled": true, "fingerprint": fp });
+                }
+            }
+            out["tls"] = tls;
         }
 
-        let net = v["net"].as_str().unwrap_or("tcp");
-        if net == "ws" {
-            let path = v["path"].as_str().filter(|s| !s.is_empty()).unwrap_or("/");
-            let ws_host = v["host"].as_str().unwrap_or("");
-            let mut transport = json!({ "type": "ws", "path": path });
-            if !ws_host.is_empty() {
-                transport["headers"] = json!({ "Host": ws_host });
+        let net = v["net"].as_str().unwrap_or("tcp").trim().to_lowercase();
+        match net.as_str() {
+            "ws" => {
+                let path = v["path"].as_str().unwrap_or("/");
+                let ws_host = v["host"].as_str().unwrap_or("");
+                out["transport"] = build_ws_transport(path, ws_host);
             }
-            out["transport"] = transport;
-        } else if net == "grpc" {
-            let svc = v["path"].as_str().unwrap_or("");
-            out["transport"] = json!({ "type": "grpc", "service_name": svc });
+            "grpc" => {
+                let svc = v["path"].as_str().unwrap_or("").trim();
+                out["transport"] = json!({ "type": "grpc", "service_name": svc });
+            }
+            "httpupgrade" => {
+                let path = v["path"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or("/");
+                let h = v["host"].as_str().unwrap_or("").trim();
+                let mut tr = json!({ "type": "httpupgrade", "path": path });
+                if !h.is_empty() {
+                    tr["host"] = json!(h);
+                }
+                out["transport"] = tr;
+            }
+            "" | "tcp" | "raw" | "none" => {}
+            other => return Err(format!("Unsupported VMess transport: {}", other)),
         }
 
         if let Some(d) = detour {
@@ -385,13 +501,31 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
 
     let parsed = Url::parse(trimmed).map_err(|e| format!("Invalid URI: {}", e))?;
     let scheme = parsed.scheme().to_lowercase();
-    let host = parsed.host_str().ok_or("Missing host")?.to_string();
+    let host = sanitize_host(parsed.host_str().ok_or("Missing host")?);
     let port = parsed.port().unwrap_or(443);
     let qs: HashMap<String, String> = parsed.query_pairs().into_owned().collect();
 
+    let net_type = qs
+        .get("type")
+        .map(|s| s.trim().to_lowercase())
+        .unwrap_or_else(|| "tcp".to_string());
+
+    // Reject Xray-only transports that sing-box cannot run
+    if matches!(net_type.as_str(), "xhttp" | "splithttp" | "kcp" | "mkcp") {
+        return Err(format!("Unsupported transport in sing-box: {}", net_type));
+    }
+
+    let sec = qs
+        .get("security")
+        .map(|s| s.trim().to_lowercase())
+        .unwrap_or_default();
+
     let mut out = match scheme.as_str() {
         "vless" => {
-            let uuid = parsed.username().to_string();
+            let uuid = parsed.username().trim().to_string();
+            if uuid.is_empty() {
+                return Err("Missing VLESS UUID".to_string());
+            }
             let mut o = json!({
                 "type": "vless",
                 "tag": tag,
@@ -399,8 +533,15 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
                 "server_port": port,
                 "uuid": uuid
             });
-            if let Some(flow) = qs.get("flow").filter(|s| !s.is_empty()) {
-                o["flow"] = json!(flow);
+            // sing-box only accepts "xtls-rprx-vision" on TLS/Reality over TCP/raw
+            if let Some(raw_flow) = qs.get("flow") {
+                let fl = raw_flow.trim().to_lowercase();
+                if (fl == "xtls-rprx-vision" || fl == "xtls-rprx-vision-udp443")
+                    && (sec == "tls" || sec == "reality")
+                    && matches!(net_type.as_str(), "tcp" | "raw" | "")
+                {
+                    o["flow"] = json!("xtls-rprx-vision");
+                }
             }
             o
         }
@@ -429,12 +570,9 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
             let (method, password) = if let Some(pass) = parsed.password() {
                 (user_raw.to_string(), pass.to_string())
             } else {
-                let dec = general_purpose::STANDARD
-                    .decode(user_raw)
-                    .or_else(|_| general_purpose::URL_SAFE_NO_PAD.decode(user_raw))
-                    .ok()
-                    .and_then(|b| String::from_utf8(b).ok())
-                    .ok_or("Invalid Shadowsocks credentials")?;
+                let dec_bytes = decode_b64_loose(user_raw)?;
+                let dec = String::from_utf8(dec_bytes)
+                    .map_err(|_| "Invalid Shadowsocks UTF-8 credentials")?;
                 let mut parts = dec.splitn(2, ':');
                 (
                     parts.next().unwrap_or("aes-256-gcm").to_string(),
@@ -453,49 +591,63 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
         _ => return Err(format!("Unsupported protocol: {}", scheme)),
     };
 
-    let sec = qs.get("security").map(|s| s.as_str()).unwrap_or("");
     if sec == "tls" || sec == "reality" || scheme == "trojan" || scheme == "hy2" || scheme == "hysteria2" {
         let sni = qs
             .get("sni")
-            .or_else(|| qs.get("host"))
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| qs.get("host").filter(|s| !s.trim().is_empty()))
             .cloned()
             .unwrap_or_else(|| host.clone());
         let mut tls = json!({
             "enabled": true,
-            "server_name": sni,
+            "server_name": sni.trim(),
             "insecure": true
         });
-        if let Some(fp) = qs.get("fp").filter(|s| !s.is_empty()) {
-            tls["utls"] = json!({ "enabled": true, "fingerprint": fp });
-        }
+
+        let fp = qs
+            .get("fp")
+            .and_then(|f| sanitize_utls_fp(f));
+
         if sec == "reality" {
+            let pbk = qs.get("pbk").map(|s| s.trim().to_string()).unwrap_or_default();
+            if pbk.is_empty() {
+                return Err("Reality config missing public key (pbk)".to_string());
+            }
+            let sid = qs.get("sid").map(|s| s.trim().to_string()).unwrap_or_default();
+            // sing-box requires uTLS enabled for Reality
+            tls["utls"] = json!({
+                "enabled": true,
+                "fingerprint": fp.unwrap_or("chrome")
+            });
             tls["reality"] = json!({
                 "enabled": true,
-                "public_key": qs.get("pbk").cloned().unwrap_or_default(),
-                "short_id": qs.get("sid").cloned().unwrap_or_default()
+                "public_key": pbk,
+                "short_id": sid
             });
+        } else if let Some(valid_fp) = fp {
+            tls["utls"] = json!({ "enabled": true, "fingerprint": valid_fp });
         }
+
         out["tls"] = tls;
     }
 
-    let net_type = qs.get("type").map(|s| s.as_str()).unwrap_or("tcp");
     if net_type == "ws" {
-        let path = qs.get("path").cloned().unwrap_or_else(|| "/".to_string());
-        let ws_host = qs.get("host").or_else(|| qs.get("Host")).cloned().unwrap_or_default();
-        let mut transport = json!({ "type": "ws", "path": path });
-        if !ws_host.is_empty() {
-            transport["headers"] = json!({ "Host": ws_host });
-        }
-        out["transport"] = transport;
+        let path = qs.get("path").map(|s| s.as_str()).unwrap_or("/");
+        let ws_host = qs
+            .get("host")
+            .or_else(|| qs.get("Host"))
+            .map(|s| s.as_str())
+            .unwrap_or("");
+        out["transport"] = build_ws_transport(path, ws_host);
     } else if net_type == "grpc" {
-        let svc = qs.get("serviceName").cloned().unwrap_or_default();
+        let svc = qs.get("serviceName").map(|s| s.trim()).unwrap_or("");
         out["transport"] = json!({ "type": "grpc", "service_name": svc });
     } else if net_type == "httpupgrade" {
-        let path = qs.get("path").cloned().unwrap_or_else(|| "/".to_string());
+        let path = qs.get("path").filter(|s| !s.trim().is_empty()).cloned().unwrap_or_else(|| "/".to_string());
         let h = qs.get("host").or_else(|| qs.get("Host")).cloned().unwrap_or_default();
         let mut transport = json!({ "type": "httpupgrade", "path": path });
-        if !h.is_empty() {
-            transport["host"] = json!(h);
+        if !h.trim().is_empty() {
+            transport["host"] = json!(h.trim());
         }
         out["transport"] = transport;
     }
@@ -505,6 +657,256 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
     }
 
     Ok(out)
+}
+
+fn parse_wireguard_conf(conf: &str, tag: &str, detour: Option<&str>) -> Result<(Value, String, String), String> {
+    let mut section = String::new();
+    let mut private_key = String::new();
+    let mut addresses: Vec<String> = Vec::new();
+    let mut public_key = String::new();
+    let mut preshared_key = String::new();
+    let mut endpoint_raw = String::new();
+    let mut allowed_ips: Vec<String> = Vec::new();
+    let mut reserved_bytes: Vec<u8> = Vec::new();
+    let mut mtu: u32 = 1280;
+
+    for raw_line in conf.lines() {
+        let line = raw_line
+            .split('#')
+            .next()
+            .unwrap_or("")
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            section = line[1..line.len() - 1].trim().to_lowercase();
+            continue;
+        }
+        if let Some((k_raw, v_raw)) = line.split_once('=') {
+            let key = k_raw.trim().to_lowercase();
+            let val = v_raw.trim();
+            match (section.as_str(), key.as_str()) {
+                ("interface", "privatekey") => private_key = val.to_string(),
+                ("interface", "address") => {
+                    for part in val.split(',') {
+                        let p = part.trim();
+                        if !p.is_empty() {
+                            if p.contains('/') {
+                                addresses.push(p.to_string());
+                            } else if p.contains(':') {
+                                addresses.push(format!("{}/128", p));
+                            } else {
+                                addresses.push(format!("{}/32", p));
+                            }
+                        }
+                    }
+                }
+                ("interface", "mtu") => {
+                    if let Ok(m) = val.parse::<u32>() {
+                        // Clamp to 1280 for double-encapsulation stability over V2Ray
+                        mtu = m.clamp(1200, 1280);
+                    }
+                }
+                ("peer", "publickey") => public_key = val.to_string(),
+                ("peer", "presharedkey") => preshared_key = val.to_string(),
+                ("peer", "endpoint") => endpoint_raw = val.to_string(),
+                ("peer", "allowedips") => {
+                    for part in val.split(',') {
+                        let p = part.trim();
+                        if !p.is_empty() {
+                            allowed_ips.push(p.to_string());
+                        }
+                    }
+                }
+                ("peer", "reserved") | ("interface", "reserved") => {
+                    let nums: Vec<u8> = val
+                        .split(',')
+                        .filter_map(|s| s.trim().parse::<u8>().ok())
+                        .collect();
+                    if nums.len() == 3 {
+                        reserved_bytes = nums;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    if private_key.is_empty() {
+        return Err("WireGuard config missing PrivateKey".to_string());
+    }
+    if public_key.is_empty() {
+        return Err("WireGuard config missing Peer PublicKey".to_string());
+    }
+    if endpoint_raw.is_empty() {
+        return Err("WireGuard config missing Peer Endpoint".to_string());
+    }
+    if addresses.is_empty() {
+        return Err("WireGuard config missing Interface Address".to_string());
+    }
+
+    let (ep_host, ep_port) = if endpoint_raw.starts_with('[') {
+        let close = endpoint_raw.find(']').ok_or("Invalid IPv6 Endpoint")?;
+        let h = endpoint_raw[1..close].to_string();
+        let p = endpoint_raw[close + 1..]
+            .trim_start_matches(':')
+            .parse::<u16>()
+            .map_err(|_| "Invalid Endpoint port")?;
+        (h, p)
+    } else if let Some((h, p_str)) = endpoint_raw.rsplit_once(':') {
+        let p = p_str.trim().parse::<u16>().map_err(|_| "Invalid Endpoint port")?;
+        (h.trim().to_string(), p)
+    } else {
+        return Err("WireGuard Endpoint must be host:port".to_string());
+    };
+
+    if allowed_ips.is_empty() {
+        allowed_ips = vec!["0.0.0.0/0".to_string(), "::/0".to_string()];
+    }
+
+    let mut peer = json!({
+        "address": ep_host,
+        "port": ep_port,
+        "public_key": public_key,
+        "allowed_ips": allowed_ips,
+        "persistent_keepalive_interval": 25
+    });
+    if !preshared_key.is_empty() {
+        peer["pre_shared_key"] = json!(preshared_key);
+    }
+    if reserved_bytes.len() == 3 {
+        peer["reserved"] = json!(reserved_bytes);
+    }
+
+    let mut endpoint_obj = json!({
+        "type": "wireguard",
+        "tag": tag,
+        "system": false,
+        "mtu": mtu,
+        "address": addresses,
+        "private_key": private_key,
+        "peers": [peer]
+    });
+    if let Some(d) = detour {
+        endpoint_obj["detour"] = json!(d);
+    }
+
+    let ep_display = format!("{}:{}", ep_host, ep_port);
+    let addr_display = addresses.first().cloned().unwrap_or_default();
+    Ok((endpoint_obj, ep_display, addr_display))
+}
+
+fn build_singbox_config(
+    outbounds: Vec<Value>,
+    endpoints: Vec<Value>,
+    final_tag: &str,
+    listen_port: u16,
+    enable_tun: bool,
+    bypass_iran: bool,
+    enable_clash_api: bool,
+) -> Value {
+    let mut inbounds = vec![json!({
+        "type": "mixed",
+        "tag": "mixed-in",
+        "listen": "127.0.0.1",
+        "listen_port": listen_port
+    })];
+
+    if enable_tun {
+        inbounds.push(json!({
+            "type": "tun",
+            "tag": "tun-in",
+            "interface_name": "Sandbad-TUN",
+            "address": ["172.19.0.1/30"],
+            "mtu": 1400,
+            "auto_route": true,
+            "strict_route": false,
+            "stack": "gvisor"
+        }));
+    }
+
+    let mut dns_rules = Vec::new();
+    if bypass_iran {
+        dns_rules.push(json!({
+            "domain_suffix": [".ir"],
+            "server": "dns-local"
+        }));
+    }
+
+    let mut route_rules = vec![
+        json!({ "action": "sniff" }),
+        json!({ "protocol": "dns", "action": "hijack-dns" }),
+        json!({ "ip_is_private": true, "outbound": "direct" }),
+    ];
+    if bypass_iran {
+        route_rules.push(json!({ "domain_suffix": [".ir"], "outbound": "direct" }));
+    }
+
+    let mut cfg = json!({
+        "log": { "level": if enable_clash_api { "info" } else { "error" }, "timestamp": true },
+        "dns": {
+            "servers": [
+                {
+                    "tag": "dns-remote",
+                    "type": "udp",
+                    "server": "1.1.1.1",
+                    "server_port": 53,
+                    "detour": final_tag
+                },
+                {
+                    "tag": "dns-local",
+                    "type": "local"
+                }
+            ],
+            "rules": dns_rules,
+            "final": "dns-remote",
+            "strategy": "ipv4_only"
+        },
+        "inbounds": inbounds,
+        "outbounds": outbounds,
+        "route": {
+            "rules": route_rules,
+            "final": final_tag,
+            "auto_detect_interface": true,
+            "default_domain_resolver": "dns-local"
+        }
+    });
+
+    if !endpoints.is_empty() {
+        cfg["endpoints"] = json!(endpoints);
+    }
+
+    if enable_clash_api {
+        cfg["experimental"] = json!({
+            "clash_api": {
+                "external_controller": CLASH_API_ADDR
+            }
+        });
+    }
+
+    cfg
+}
+
+#[tauri::command]
+fn validate_wireguard_conf(conf: String) -> WireGuardSummary {
+    match parse_wireguard_conf(&conf, "wg-exit", Some("hop1")) {
+        Ok((_, ep, addr)) => WireGuardSummary {
+            valid: true,
+            endpoint: ep,
+            address: addr,
+            error: String::new(),
+        },
+        Err(e) => WireGuardSummary {
+            valid: false,
+            endpoint: String::new(),
+            address: String::new(),
+            error: e,
+        },
+    }
 }
 
 #[tauri::command]
@@ -712,8 +1114,7 @@ async fn fetch_sub() -> Result<Vec<ServerConfig>, String> {
 #[tauri::command]
 fn parse_custom_configs(text: String) -> Vec<ServerConfig> {
     let decoded = if !text.contains("://") {
-        general_purpose::STANDARD
-            .decode(text.trim())
+        decode_b64_loose(&text)
             .ok()
             .and_then(|b| String::from_utf8(b).ok())
             .unwrap_or(text)
@@ -738,13 +1139,13 @@ async fn ping_server(host: String, port: u16) -> i64 {
     }
 }
 
-#[tauri::command]
-async fn test_real_delay(app: tauri::AppHandle, uri: String) -> i64 {
-    let outbound = match build_outbound(&uri, "proxy", None) {
-        Ok(o) => o,
-        Err(_) => return -1,
-    };
-
+async fn run_ephemeral_probe(
+    app: &tauri::AppHandle,
+    outbounds: Vec<Value>,
+    endpoints: Vec<Value>,
+    final_tag: &str,
+    timeout_secs: u64,
+) -> i64 {
     let free_port = match TcpListener::bind("127.0.0.1:0") {
         Ok(l) => match l.local_addr() {
             Ok(a) => a.port(),
@@ -753,24 +1154,15 @@ async fn test_real_delay(app: tauri::AppHandle, uri: String) -> i64 {
         Err(_) => return -1,
     };
 
-    let cfg = json!({
-        "log": { "level": "error" },
-        "inbounds": [{
-            "type": "mixed",
-            "tag": "mixed-in",
-            "listen": "127.0.0.1",
-            "listen_port": free_port
-        }],
-        "outbounds": [
-            outbound,
-            { "type": "direct", "tag": "direct" }
-        ],
-        "route": {
-            "rules": [{ "action": "sniff" }],
-            "final": "proxy",
-            "auto_detect_interface": true
-        }
-    });
+    let cfg = build_singbox_config(
+        outbounds,
+        endpoints,
+        final_tag,
+        free_port,
+        false,
+        false,
+        false,
+    );
 
     let cfg_path = std::env::temp_dir().join(format!("sandbad_probe_{}.json", free_port));
     if std::fs::write(&cfg_path, serde_json::to_string(&cfg).unwrap_or_default()).is_err() {
@@ -793,10 +1185,9 @@ async fn test_real_delay(app: tauri::AppHandle, uri: String) -> i64 {
         }
     };
 
-    // Wait up to 900ms for ephemeral mixed inbound port to listen
     let addr = format!("127.0.0.1:{}", free_port);
     let mut ready = false;
-    for _ in 0..15 {
+    for _ in 0..18 {
         if TcpStream::connect(&addr).await.is_ok() {
             ready = true;
             break;
@@ -809,7 +1200,7 @@ async fn test_real_delay(app: tauri::AppHandle, uri: String) -> i64 {
         if let Ok(proxy) = reqwest::Proxy::all(format!("http://{}", addr)) {
             if let Ok(client) = reqwest::Client::builder()
                 .proxy(proxy)
-                .timeout(Duration::from_secs(4))
+                .timeout(Duration::from_secs(timeout_secs))
                 .build()
             {
                 let start = Instant::now();
@@ -825,6 +1216,42 @@ async fn test_real_delay(app: tauri::AppHandle, uri: String) -> i64 {
     let _ = child.kill();
     let _ = std::fs::remove_file(&cfg_path);
     result_ms
+}
+
+#[tauri::command]
+async fn test_real_delay(app: tauri::AppHandle, uri: String) -> i64 {
+    let outbound = match build_outbound(&uri, "proxy", None) {
+        Ok(o) => o,
+        Err(_) => return -1,
+    };
+    run_ephemeral_probe(
+        &app,
+        vec![outbound, json!({ "type": "direct", "tag": "direct" })],
+        Vec::new(),
+        "proxy",
+        4,
+    )
+    .await
+}
+
+#[tauri::command]
+async fn test_double_vpn_pair(app: tauri::AppHandle, uri: String, wireguard_conf: String) -> i64 {
+    let hop1 = match build_outbound(&uri, "hop1", None) {
+        Ok(o) => o,
+        Err(_) => return -1,
+    };
+    let (wg_ep, _, _) = match parse_wireguard_conf(&wireguard_conf, "wg-exit", Some("hop1")) {
+        Ok(res) => res,
+        Err(_) => return -1,
+    };
+    run_ephemeral_probe(
+        &app,
+        vec![hop1, json!({ "type": "direct", "tag": "direct" })],
+        vec![wg_ep],
+        "wg-exit",
+        6,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -919,8 +1346,16 @@ async fn run_diagnostics() -> DiagnosticsResult {
         Err(_) => -1,
     };
 
-    let youtube_ok = proxy_client.get("https://www.youtube.com/generate_204").send().await.is_ok();
-    let telegram_ok = proxy_client.get("https://core.telegram.org").send().await.is_ok();
+    let youtube_ok = proxy_client
+        .get("https://www.youtube.com/generate_204")
+        .send()
+        .await
+        .is_ok();
+    let telegram_ok = proxy_client
+        .get("https://core.telegram.org")
+        .send()
+        .await
+        .is_ok();
 
     DiagnosticsResult {
         base_ms,
@@ -930,97 +1365,14 @@ async fn run_diagnostics() -> DiagnosticsResult {
     }
 }
 
-#[tauri::command]
-async fn connect_vpn(
-    app: tauri::AppHandle,
-    state: State<'_, AppState>,
-    options: ConnectOptions,
-) -> Result<String, String> {
-    state.user_disconnected.store(true, Ordering::SeqCst);
-    state.core_alive.store(false, Ordering::SeqCst);
-    state.kill_switch_triggered.store(false, Ordering::SeqCst);
-    set_windows_proxy(false);
-
-    let old_child = state.child.lock().ok().and_then(|mut g| g.take());
-    if let Some(child) = old_child {
-        let _ = child.kill();
-    }
-
-    let mut outbounds = Vec::new();
-    let final_tag = if let Some(hop2_uri) = options.double_vpn_uri.filter(|s| !s.trim().is_empty()) {
-        let hop1 = build_outbound(&options.uri, "hop1", None)?;
-        let hop2 = build_outbound(&hop2_uri, "proxy", Some("hop1"))?;
-        outbounds.push(hop2);
-        outbounds.push(hop1);
-        "proxy"
-    } else {
-        let main_out = build_outbound(&options.uri, "proxy", None)?;
-        outbounds.push(main_out);
-        "proxy"
-    };
-
-    outbounds.push(json!({ "type": "direct", "tag": "direct" }));
-
-    // sing-box 1.13+ compliant inbounds (no legacy sniff fields here)
-    let mut inbounds = vec![json!({
-        "type": "mixed",
-        "tag": "mixed-in",
-        "listen": "127.0.0.1",
-        "listen_port": 10808
-    })];
-
-    let effective_tun = if options.tun_mode {
-        if is_windows_admin() {
-            true
-        } else {
-            append_log(
-                &state.logs,
-                "TUN mode requires Administrator — falling back to Windows System Proxy (127.0.0.1:10808)".to_string(),
-            );
-            false
-        }
-    } else {
-        false
-    };
-
-    if effective_tun {
-        inbounds.push(json!({
-            "type": "tun",
-            "tag": "tun-in",
-            "interface_name": "Sandbad-TUN",
-            "address": ["172.19.0.1/30"],
-            "auto_route": true,
-            "strict_route": false
-        }));
-    }
-
-    // sing-box 1.13+ rule actions: sniff moved from inbound to route.rules
-    let mut rules = vec![
-        json!({ "action": "sniff" }),
-        json!({ "ip_is_private": true, "outbound": "direct" }),
-    ];
-    if options.bypass_iran {
-        rules.push(json!({ "domain_suffix": [".ir"], "outbound": "direct" }));
-    }
-
-    let config = json!({
-        "log": { "level": "info", "timestamp": true },
-        "experimental": {
-            "clash_api": {
-                "external_controller": CLASH_API_ADDR
-            }
-        },
-        "inbounds": inbounds,
-        "outbounds": outbounds,
-        "route": {
-            "rules": rules,
-            "final": final_tag,
-            "auto_detect_interface": true
-        }
-    });
-
+async fn try_start_core(
+    app: &tauri::AppHandle,
+    state: &State<'_, AppState>,
+    config: &Value,
+    kill_switch: bool,
+) -> Result<(), String> {
     let cfg_path = std::env::temp_dir().join("sandbad_config.json");
-    std::fs::write(&cfg_path, serde_json::to_string_pretty(&config).unwrap())
+    std::fs::write(&cfg_path, serde_json::to_string_pretty(config).unwrap())
         .map_err(|e| format!("Config write error: {}", e))?;
 
     let sidecar = app
@@ -1030,7 +1382,7 @@ async fn connect_vpn(
         .args(["run", "-c", cfg_path.to_str().unwrap()]);
 
     state.user_disconnected.store(false, Ordering::SeqCst);
-    state.kill_switch_enabled.store(options.kill_switch, Ordering::SeqCst);
+    state.kill_switch_enabled.store(kill_switch, Ordering::SeqCst);
 
     let (mut rx, child) = sidecar
         .spawn()
@@ -1049,8 +1401,6 @@ async fn connect_vpn(
     let user_disc_clone = Arc::clone(&state.user_disconnected);
     let ks_enabled_clone = Arc::clone(&state.kill_switch_enabled);
     let ks_trig_clone = Arc::clone(&state.kill_switch_triggered);
-
-    append_log(&logs_clone, "Core starting on 127.0.0.1:10808".to_string());
 
     tauri::async_runtime::spawn(async move {
         while let Some(event) = rx.recv().await {
@@ -1085,20 +1435,26 @@ async fn connect_vpn(
         }
     });
 
-    // Verify sing-box actually opened 127.0.0.1:10808 before enabling Windows System Proxy
+    // Wait up to 2.4s for local mixed inbound port 10808 to open and stay alive
     let mut port_ready = false;
-    for _ in 0..16 {
+    for _ in 0..20 {
         if !state.core_alive.load(Ordering::SeqCst) {
             break;
         }
         if TcpStream::connect("127.0.0.1:10808").await.is_ok() {
-            port_ready = true;
+            // Confirm core did not immediately crash right after binding
+            tokio::time::sleep(Duration::from_millis(180)).await;
+            if state.core_alive.load(Ordering::SeqCst) {
+                port_ready = true;
+            }
             break;
         }
         tokio::time::sleep(Duration::from_millis(120)).await;
     }
 
     if !port_ready || !state.core_alive.load(Ordering::SeqCst) {
+        // Give stderr task a moment to flush the FATAL line
+        tokio::time::sleep(Duration::from_millis(150)).await;
         state.user_disconnected.store(true, Ordering::SeqCst);
         state.core_alive.store(false, Ordering::SeqCst);
         state.kill_switch_triggered.store(false, Ordering::SeqCst);
@@ -1107,7 +1463,118 @@ async fn connect_vpn(
         if let Some(c) = dead_child {
             let _ = c.kill();
         }
-        return Err("Core failed to start — check Diagnostics logcat".to_string());
+        let reason = last_fatal_log(&state.logs)
+            .unwrap_or_else(|| "Core failed to start — check Diagnostics logcat".to_string());
+        return Err(reason);
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
+async fn connect_vpn(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    options: ConnectOptions,
+) -> Result<String, String> {
+    state.user_disconnected.store(true, Ordering::SeqCst);
+    state.core_alive.store(false, Ordering::SeqCst);
+    state.kill_switch_triggered.store(false, Ordering::SeqCst);
+    set_windows_proxy(false);
+
+    let old_child = state.child.lock().ok().and_then(|mut g| g.take());
+    if let Some(child) = old_child {
+        let _ = child.kill();
+        tokio::time::sleep(Duration::from_millis(150)).await;
+    }
+
+    let mut outbounds = Vec::new();
+    let mut endpoints = Vec::new();
+
+    let final_tag = if let Some(wg_conf) = options
+        .wireguard_conf
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        // Double VPN: V2Ray Entry (hop1) -> WireGuard Outer Exit Shield (wg-exit)
+        let hop1 = build_outbound(&options.uri, "hop1", None)?;
+        let (wg_ep, ep_label, _) = parse_wireguard_conf(wg_conf, "wg-exit", Some("hop1"))?;
+        outbounds.push(hop1);
+        endpoints.push(wg_ep);
+        append_log(
+            &state.logs,
+            format!("Double VPN chain ready: V2Ray -> WireGuard ({})", ep_label),
+        );
+        "wg-exit"
+    } else if let Some(hop2_uri) = options
+        .double_vpn_uri
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let hop1 = build_outbound(&options.uri, "hop1", None)?;
+        let hop2 = build_outbound(hop2_uri, "proxy", Some("hop1"))?;
+        outbounds.push(hop2);
+        outbounds.push(hop1);
+        "proxy"
+    } else {
+        let main_out = build_outbound(&options.uri, "proxy", None)?;
+        outbounds.push(main_out);
+        "proxy"
+    };
+
+    outbounds.push(json!({ "type": "direct", "tag": "direct" }));
+
+    let mut effective_tun = if options.tun_mode {
+        if is_windows_admin() {
+            true
+        } else {
+            append_log(
+                &state.logs,
+                "TUN mode requires Administrator — falling back to Windows System Proxy (127.0.0.1:10808)".to_string(),
+            );
+            false
+        }
+    } else {
+        false
+    };
+
+    let cfg = build_singbox_config(
+        outbounds.clone(),
+        endpoints.clone(),
+        final_tag,
+        10808,
+        effective_tun,
+        options.bypass_iran,
+        true,
+    );
+
+    append_log(&state.logs, "Starting sing-box core on 127.0.0.1:10808".to_string());
+
+    if let Err(first_err) = try_start_core(&app, &state, &cfg, options.kill_switch).await {
+        if effective_tun {
+            append_log(
+                &state.logs,
+                format!(
+                    "TUN startup failed ({}) — retrying automatically in System Proxy mode",
+                    first_err
+                ),
+            );
+            effective_tun = false;
+            let fallback_cfg = build_singbox_config(
+                outbounds,
+                endpoints,
+                final_tag,
+                10808,
+                false,
+                options.bypass_iran,
+                true,
+            );
+            try_start_core(&app, &state, &fallback_cfg, options.kill_switch).await?;
+        } else {
+            return Err(first_err);
+        }
     }
 
     if !effective_tun {
@@ -1117,7 +1584,11 @@ async fn connect_vpn(
         append_log(&state.logs, "TUN interface active (Sandbad-TUN)".to_string());
     }
 
-    Ok("Connected".to_string())
+    Ok(if effective_tun {
+        "Connected (TUN)".to_string()
+    } else {
+        "Connected (Proxy)".to_string()
+    })
 }
 
 #[tauri::command]
@@ -1176,10 +1647,12 @@ fn main() {
             get_app_version,
             check_for_updates,
             download_and_install_update,
+            validate_wireguard_conf,
             fetch_sub,
             parse_custom_configs,
             ping_server,
             test_real_delay,
+            test_double_vpn_pair,
             get_traffic_stats,
             run_diagnostics,
             connect_vpn,
