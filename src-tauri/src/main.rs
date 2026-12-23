@@ -751,10 +751,9 @@ fn main() {
             if let tauri::WindowEvent::CloseRequested { .. } = event {
                 set_windows_proxy(false);
                 let state = window.state::<AppState>();
-                if let Ok(mut guard) = state.child.lock() {
-                    if let Some(child) = guard.take() {
-                        let _ = child.kill();
-                    }
+                let child = state.child.lock().ok().and_then(|mut guard| guard.take());
+                if let Some(child) = child {
+                    let _ = child.kill();
                 }
             }
         })
