@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::net::TcpListener;
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Manager, State};
@@ -17,7 +17,8 @@ use url::Url;
 
 const SUB_URL: &str = "https://raw.githubusercontent.com/binamnazari-gif/Alibaba-Subs/main/sub.txt";
 const GITHUB_RELEASES_API: &str = "https://api.github.com/repos/binamnazari-gif/Sindbad/releases/latest";
-const CLASH_API_ADDR: &str = "127.0.0.1:19090";
+const DEFAULT_PROXY_PORT: u16 = 17808;
+const DEFAULT_CLASH_PORT: u16 = 19190;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ServerConfig {
@@ -61,6 +62,7 @@ struct TrafficStats {
     total_up: u64,
     connected: bool,
     kill_switch_triggered: bool,
+    proxy_port: u16,
 }
 
 #[derive(Debug, Serialize)]
@@ -89,7 +91,23 @@ struct AppState {
     user_disconnected: Arc<AtomicBool>,
     kill_switch_enabled: Arc<AtomicBool>,
     kill_switch_triggered: Arc<AtomicBool>,
+    proxy_port: AtomicU16,
+    clash_port: AtomicU16,
     traffic_prev: Mutex<(u64, u64, Instant)>,
+}
+
+fn pick_free_port(preferred: u16) -> u16 {
+    for offset in 0..30u16 {
+        let p = preferred.saturating_add(offset);
+        if TcpListener::bind(("127.0.0.1", p)).is_ok() {
+            return p;
+        }
+    }
+    TcpListener::bind("127.0.0.1:0")
+        .ok()
+        .and_then(|l| l.local_addr().ok())
+        .map(|a| a.port())
+        .unwrap_or(preferred)
 }
 
 #[cfg(target_os = "windows")]
@@ -107,7 +125,7 @@ fn is_windows_admin() -> bool {
 }
 
 #[cfg(target_os = "windows")]
-fn set_windows_proxy(enable: bool) {
+fn set_windows_proxy(enable: bool, port: u16) {
     let val = if enable { "1" } else { "0" };
     let _ = Command::new("reg")
         .args([
@@ -124,6 +142,7 @@ fn set_windows_proxy(enable: bool) {
         .output();
 
     if enable {
+        let proxy_addr = format!("127.0.0.1:{}", port);
         let _ = Command::new("reg")
             .args([
                 "add",
@@ -133,7 +152,7 @@ fn set_windows_proxy(enable: bool) {
                 "/t",
                 "REG_SZ",
                 "/d",
-                "127.0.0.1:10808",
+                &proxy_addr,
                 "/f",
             ])
             .output();
@@ -154,7 +173,7 @@ fn set_windows_proxy(enable: bool) {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn set_windows_proxy(_enable: bool) {}
+fn set_windows_proxy(_enable: bool, _port: u16) {}
 
 fn strip_ansi(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
@@ -231,12 +250,16 @@ fn is_newer_version(latest: &str, current: &str) -> bool {
     false
 }
 
-fn build_http_client(use_proxy: bool, timeout_secs: u64) -> Result<reqwest::Client, String> {
+fn build_http_client(
+    use_proxy: bool,
+    proxy_port: u16,
+    timeout_secs: u64,
+) -> Result<reqwest::Client, String> {
     let mut builder = reqwest::Client::builder()
         .user_agent("Sandbad-Desktop")
         .timeout(Duration::from_secs(timeout_secs));
     if use_proxy {
-        let proxy = reqwest::Proxy::all("http://127.0.0.1:10808")
+        let proxy = reqwest::Proxy::all(format!("http://127.0.0.1:{}", proxy_port))
             .map_err(|e| format!("Proxy config error: {}", e))?;
         builder = builder.proxy(proxy);
     } else {
@@ -510,7 +533,6 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
         .map(|s| s.trim().to_lowercase())
         .unwrap_or_else(|| "tcp".to_string());
 
-    // Reject Xray-only transports that sing-box cannot run
     if matches!(net_type.as_str(), "xhttp" | "splithttp" | "kcp" | "mkcp") {
         return Err(format!("Unsupported transport in sing-box: {}", net_type));
     }
@@ -533,7 +555,6 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
                 "server_port": port,
                 "uuid": uuid
             });
-            // sing-box only accepts "xtls-rprx-vision" on TLS/Reality over TCP/raw
             if let Some(raw_flow) = qs.get("flow") {
                 let fl = raw_flow.trim().to_lowercase();
                 if (fl == "xtls-rprx-vision" || fl == "xtls-rprx-vision-udp443")
@@ -604,9 +625,7 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
             "insecure": true
         });
 
-        let fp = qs
-            .get("fp")
-            .and_then(|f| sanitize_utls_fp(f));
+        let fp = qs.get("fp").and_then(|f| sanitize_utls_fp(f));
 
         if sec == "reality" {
             let pbk = qs.get("pbk").map(|s| s.trim().to_string()).unwrap_or_default();
@@ -614,7 +633,6 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
                 return Err("Reality config missing public key (pbk)".to_string());
             }
             let sid = qs.get("sid").map(|s| s.trim().to_string()).unwrap_or_default();
-            // sing-box requires uTLS enabled for Reality
             tls["utls"] = json!({
                 "enabled": true,
                 "fingerprint": fp.unwrap_or("chrome")
@@ -643,7 +661,11 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
         let svc = qs.get("serviceName").map(|s| s.trim()).unwrap_or("");
         out["transport"] = json!({ "type": "grpc", "service_name": svc });
     } else if net_type == "httpupgrade" {
-        let path = qs.get("path").filter(|s| !s.trim().is_empty()).cloned().unwrap_or_else(|| "/".to_string());
+        let path = qs
+            .get("path")
+            .filter(|s| !s.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| "/".to_string());
         let h = qs.get("host").or_else(|| qs.get("Host")).cloned().unwrap_or_default();
         let mut transport = json!({ "type": "httpupgrade", "path": path });
         if !h.trim().is_empty() {
@@ -707,7 +729,6 @@ fn parse_wireguard_conf(conf: &str, tag: &str, detour: Option<&str>) -> Result<(
                 }
                 ("interface", "mtu") => {
                     if let Ok(m) = val.parse::<u32>() {
-                        // Clamp to 1280 for double-encapsulation stability over V2Ray
                         mtu = m.clamp(1200, 1280);
                     }
                 }
@@ -805,9 +826,9 @@ fn build_singbox_config(
     endpoints: Vec<Value>,
     final_tag: &str,
     listen_port: u16,
+    clash_port: Option<u16>,
     enable_tun: bool,
     bypass_iran: bool,
-    enable_clash_api: bool,
 ) -> Value {
     let mut inbounds = vec![json!({
         "type": "mixed",
@@ -847,7 +868,7 @@ fn build_singbox_config(
     }
 
     let mut cfg = json!({
-        "log": { "level": if enable_clash_api { "info" } else { "error" }, "timestamp": true },
+        "log": { "level": if clash_port.is_some() { "info" } else { "error" }, "timestamp": true },
         "dns": {
             "servers": [
                 {
@@ -880,10 +901,10 @@ fn build_singbox_config(
         cfg["endpoints"] = json!(endpoints);
     }
 
-    if enable_clash_api {
+    if let Some(cp) = clash_port {
         cfg["experimental"] = json!({
             "clash_api": {
-                "external_controller": CLASH_API_ADDR
+                "external_controller": format!("127.0.0.1:{}", cp)
             }
         });
     }
@@ -915,14 +936,18 @@ fn get_app_version(app: tauri::AppHandle) -> String {
 }
 
 #[tauri::command]
-async fn check_for_updates(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
+async fn check_for_updates(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<UpdateInfo, String> {
     let current_version = app.package_info().version.to_string();
+    let proxy_port = state.proxy_port.load(Ordering::SeqCst);
 
-    let direct_client = build_http_client(false, 8)?;
+    let direct_client = build_http_client(false, proxy_port, 8)?;
     let resp = match direct_client.get(GITHUB_RELEASES_API).send().await {
         Ok(r) => r,
         Err(_) => {
-            let proxy_client = build_http_client(true, 10)?;
+            let proxy_client = build_http_client(true, proxy_port, 10)?;
             proxy_client
                 .get(GITHUB_RELEASES_API)
                 .send()
@@ -1031,11 +1056,12 @@ async fn download_and_install_update(
 
     append_log(&state.logs, format!("Downloading update: {}", filename));
 
-    let direct_client = build_http_client(false, 120)?;
+    let proxy_port = state.proxy_port.load(Ordering::SeqCst);
+    let direct_client = build_http_client(false, proxy_port, 120)?;
     let resp = match direct_client.get(&download_url).send().await {
         Ok(r) if r.status().is_success() => r,
         _ => {
-            let proxy_client = build_http_client(true, 120)?;
+            let proxy_client = build_http_client(true, proxy_port, 120)?;
             let r = proxy_client
                 .get(&download_url)
                 .send()
@@ -1064,7 +1090,7 @@ async fn download_and_install_update(
     state.user_disconnected.store(true, Ordering::SeqCst);
     state.kill_switch_triggered.store(false, Ordering::SeqCst);
     state.core_alive.store(false, Ordering::SeqCst);
-    set_windows_proxy(false);
+    set_windows_proxy(false, proxy_port);
     let old_child = state.child.lock().ok().and_then(|mut g| g.take());
     if let Some(child) = old_child {
         let _ = child.kill();
@@ -1084,12 +1110,13 @@ async fn download_and_install_update(
 }
 
 #[tauri::command]
-async fn fetch_sub() -> Result<Vec<ServerConfig>, String> {
-    let direct_client = build_http_client(false, 10)?;
+async fn fetch_sub(state: State<'_, AppState>) -> Result<Vec<ServerConfig>, String> {
+    let proxy_port = state.proxy_port.load(Ordering::SeqCst);
+    let direct_client = build_http_client(false, proxy_port, 10)?;
     let resp = match direct_client.get(SUB_URL).send().await {
         Ok(r) if r.status().is_success() => r,
         _ => {
-            let proxy_client = build_http_client(true, 12)?;
+            let proxy_client = build_http_client(true, proxy_port, 12)?;
             proxy_client
                 .get(SUB_URL)
                 .send()
@@ -1159,7 +1186,7 @@ async fn run_ephemeral_probe(
         endpoints,
         final_tag,
         free_port,
-        false,
+        None,
         false,
         false,
     );
@@ -1258,6 +1285,8 @@ async fn test_double_vpn_pair(app: tauri::AppHandle, uri: String, wireguard_conf
 async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, String> {
     let alive = state.core_alive.load(Ordering::SeqCst);
     let ks_triggered = state.kill_switch_triggered.load(Ordering::SeqCst);
+    let proxy_port = state.proxy_port.load(Ordering::SeqCst);
+    let clash_port = state.clash_port.load(Ordering::SeqCst);
 
     if !alive {
         return Ok(TrafficStats {
@@ -1267,10 +1296,11 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
             total_up: 0,
             connected: false,
             kill_switch_triggered: ks_triggered,
+            proxy_port,
         });
     }
 
-    let client = match build_http_client(false, 2) {
+    let client = match build_http_client(false, proxy_port, 2) {
         Ok(c) => c,
         Err(_) => {
             return Ok(TrafficStats {
@@ -1280,11 +1310,12 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
                 total_up: 0,
                 connected: true,
                 kill_switch_triggered: ks_triggered,
+                proxy_port,
             });
         }
     };
 
-    let url = format!("http://{}/connections", CLASH_API_ADDR);
+    let url = format!("http://127.0.0.1:{}/connections", clash_port);
     if let Ok(resp) = client.get(&url).send().await {
         if let Ok(v) = resp.json::<Value>().await {
             let total_down = v["downloadTotal"].as_u64().unwrap_or(0);
@@ -1307,6 +1338,7 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
                 total_up,
                 connected: true,
                 kill_switch_triggered: ks_triggered,
+                proxy_port,
             });
         }
     }
@@ -1318,27 +1350,32 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
         total_up: 0,
         connected: alive,
         kill_switch_triggered: ks_triggered,
+        proxy_port,
     })
 }
 
 #[tauri::command]
-async fn run_diagnostics() -> DiagnosticsResult {
+async fn run_diagnostics(state: State<'_, AppState>) -> Result<DiagnosticsResult, String> {
+    let proxy_port = state.proxy_port.load(Ordering::SeqCst);
+
     let base_client = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(4))
         .build()
-        .unwrap();
+        .map_err(|e| format!("Client error: {}", e))?;
     let t0 = Instant::now();
     let base_ms = match base_client.get("https://www.google.com/generate_204").send().await {
         Ok(_) => t0.elapsed().as_millis() as i64,
         Err(_) => -1,
     };
 
+    let proxy = reqwest::Proxy::all(format!("http://127.0.0.1:{}", proxy_port))
+        .map_err(|e| format!("Proxy error: {}", e))?;
     let proxy_client = reqwest::Client::builder()
-        .proxy(reqwest::Proxy::all("http://127.0.0.1:10808").unwrap())
+        .proxy(proxy)
         .timeout(Duration::from_secs(5))
         .build()
-        .unwrap();
+        .map_err(|e| format!("Client error: {}", e))?;
 
     let t1 = Instant::now();
     let tunnel_ms = match proxy_client.get("https://www.gstatic.com/generate_204").send().await {
@@ -1357,18 +1394,19 @@ async fn run_diagnostics() -> DiagnosticsResult {
         .await
         .is_ok();
 
-    DiagnosticsResult {
+    Ok(DiagnosticsResult {
         base_ms,
         tunnel_ms,
         youtube_ok,
         telegram_ok,
-    }
+    })
 }
 
 async fn try_start_core(
     app: &tauri::AppHandle,
     state: &State<'_, AppState>,
     config: &Value,
+    proxy_port: u16,
     kill_switch: bool,
 ) -> Result<(), String> {
     let cfg_path = std::env::temp_dir().join("sandbad_config.json");
@@ -1425,7 +1463,7 @@ async fn try_start_core(
                             ),
                         );
                     } else {
-                        set_windows_proxy(false);
+                        set_windows_proxy(false, proxy_port);
                         append_log(&logs_clone, format!("Core exited (code: {:?})", payload.code));
                     }
                     break;
@@ -1435,15 +1473,15 @@ async fn try_start_core(
         }
     });
 
-    // Wait up to 2.4s for local mixed inbound port 10808 to open and stay alive
+    // Wait up to 2.5s for our dedicated free port to open and verify core stays alive
+    let listen_addr = format!("127.0.0.1:{}", proxy_port);
     let mut port_ready = false;
     for _ in 0..20 {
         if !state.core_alive.load(Ordering::SeqCst) {
             break;
         }
-        if TcpStream::connect("127.0.0.1:10808").await.is_ok() {
-            // Confirm core did not immediately crash right after binding
-            tokio::time::sleep(Duration::from_millis(180)).await;
+        if TcpStream::connect(&listen_addr).await.is_ok() {
+            tokio::time::sleep(Duration::from_millis(320)).await;
             if state.core_alive.load(Ordering::SeqCst) {
                 port_ready = true;
             }
@@ -1453,12 +1491,11 @@ async fn try_start_core(
     }
 
     if !port_ready || !state.core_alive.load(Ordering::SeqCst) {
-        // Give stderr task a moment to flush the FATAL line
         tokio::time::sleep(Duration::from_millis(150)).await;
         state.user_disconnected.store(true, Ordering::SeqCst);
         state.core_alive.store(false, Ordering::SeqCst);
         state.kill_switch_triggered.store(false, Ordering::SeqCst);
-        set_windows_proxy(false);
+        set_windows_proxy(false, proxy_port);
         let dead_child = state.child.lock().ok().and_then(|mut g| g.take());
         if let Some(c) = dead_child {
             let _ = c.kill();
@@ -1477,16 +1514,23 @@ async fn connect_vpn(
     state: State<'_, AppState>,
     options: ConnectOptions,
 ) -> Result<String, String> {
+    let prev_port = state.proxy_port.load(Ordering::SeqCst);
     state.user_disconnected.store(true, Ordering::SeqCst);
     state.core_alive.store(false, Ordering::SeqCst);
     state.kill_switch_triggered.store(false, Ordering::SeqCst);
-    set_windows_proxy(false);
+    set_windows_proxy(false, prev_port);
 
     let old_child = state.child.lock().ok().and_then(|mut g| g.take());
     if let Some(child) = old_child {
         let _ = child.kill();
-        tokio::time::sleep(Duration::from_millis(150)).await;
+        tokio::time::sleep(Duration::from_millis(180)).await;
     }
+
+    // Dynamically pick guaranteed-free ports so Sandbad never collides with v2rayN (10808) or other apps
+    let proxy_port = pick_free_port(DEFAULT_PROXY_PORT);
+    let clash_port = pick_free_port(DEFAULT_CLASH_PORT);
+    state.proxy_port.store(proxy_port, Ordering::SeqCst);
+    state.clash_port.store(clash_port, Ordering::SeqCst);
 
     let mut outbounds = Vec::new();
     let mut endpoints = Vec::new();
@@ -1497,7 +1541,6 @@ async fn connect_vpn(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        // Double VPN: V2Ray Entry (hop1) -> WireGuard Outer Exit Shield (wg-exit)
         let hop1 = build_outbound(&options.uri, "hop1", None)?;
         let (wg_ep, ep_label, _) = parse_wireguard_conf(wg_conf, "wg-exit", Some("hop1"))?;
         outbounds.push(hop1);
@@ -1532,7 +1575,10 @@ async fn connect_vpn(
         } else {
             append_log(
                 &state.logs,
-                "TUN mode requires Administrator — falling back to Windows System Proxy (127.0.0.1:10808)".to_string(),
+                format!(
+                    "TUN mode requires Administrator — falling back to Windows System Proxy (127.0.0.1:{})",
+                    proxy_port
+                ),
             );
             false
         }
@@ -1544,15 +1590,18 @@ async fn connect_vpn(
         outbounds.clone(),
         endpoints.clone(),
         final_tag,
-        10808,
+        proxy_port,
+        Some(clash_port),
         effective_tun,
         options.bypass_iran,
-        true,
     );
 
-    append_log(&state.logs, "Starting sing-box core on 127.0.0.1:10808".to_string());
+    append_log(
+        &state.logs,
+        format!("Starting sing-box core on 127.0.0.1:{}", proxy_port),
+    );
 
-    if let Err(first_err) = try_start_core(&app, &state, &cfg, options.kill_switch).await {
+    if let Err(first_err) = try_start_core(&app, &state, &cfg, proxy_port, options.kill_switch).await {
         if effective_tun {
             append_log(
                 &state.logs,
@@ -1562,24 +1611,32 @@ async fn connect_vpn(
                 ),
             );
             effective_tun = false;
+            let retry_proxy = pick_free_port(DEFAULT_PROXY_PORT);
+            let retry_clash = pick_free_port(DEFAULT_CLASH_PORT);
+            state.proxy_port.store(retry_proxy, Ordering::SeqCst);
+            state.clash_port.store(retry_clash, Ordering::SeqCst);
             let fallback_cfg = build_singbox_config(
                 outbounds,
                 endpoints,
                 final_tag,
-                10808,
+                retry_proxy,
+                Some(retry_clash),
                 false,
                 options.bypass_iran,
-                true,
             );
-            try_start_core(&app, &state, &fallback_cfg, options.kill_switch).await?;
+            try_start_core(&app, &state, &fallback_cfg, retry_proxy, options.kill_switch).await?;
         } else {
             return Err(first_err);
         }
     }
 
+    let final_port = state.proxy_port.load(Ordering::SeqCst);
     if !effective_tun {
-        set_windows_proxy(true);
-        append_log(&state.logs, "Windows System Proxy enabled (127.0.0.1:10808)".to_string());
+        set_windows_proxy(true, final_port);
+        append_log(
+            &state.logs,
+            format!("Windows System Proxy enabled (127.0.0.1:{})", final_port),
+        );
     } else {
         append_log(&state.logs, "TUN interface active (Sandbad-TUN)".to_string());
     }
@@ -1587,16 +1644,17 @@ async fn connect_vpn(
     Ok(if effective_tun {
         "Connected (TUN)".to_string()
     } else {
-        "Connected (Proxy)".to_string()
+        format!("Connected (127.0.0.1:{})", final_port)
     })
 }
 
 #[tauri::command]
 fn disconnect_vpn(state: State<'_, AppState>) -> Result<String, String> {
+    let port = state.proxy_port.load(Ordering::SeqCst);
     state.user_disconnected.store(true, Ordering::SeqCst);
     state.core_alive.store(false, Ordering::SeqCst);
     state.kill_switch_triggered.store(false, Ordering::SeqCst);
-    set_windows_proxy(false);
+    set_windows_proxy(false, port);
     let old_child = state.child.lock().ok().and_then(|mut g| g.take());
     if let Some(child) = old_child {
         let _ = child.kill();
@@ -1628,15 +1686,18 @@ fn main() {
             user_disconnected: Arc::new(AtomicBool::new(true)),
             kill_switch_enabled: Arc::new(AtomicBool::new(false)),
             kill_switch_triggered: Arc::new(AtomicBool::new(false)),
+            proxy_port: AtomicU16::new(DEFAULT_PROXY_PORT),
+            clash_port: AtomicU16::new(DEFAULT_CLASH_PORT),
             traffic_prev: Mutex::new((0, 0, Instant::now())),
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { .. } = event {
                 let state = window.state::<AppState>();
+                let port = state.proxy_port.load(Ordering::SeqCst);
                 state.user_disconnected.store(true, Ordering::SeqCst);
                 state.core_alive.store(false, Ordering::SeqCst);
                 state.kill_switch_triggered.store(false, Ordering::SeqCst);
-                set_windows_proxy(false);
+                set_windows_proxy(false, port);
                 let child = state.child.lock().ok().and_then(|mut guard| guard.take());
                 if let Some(child) = child {
                     let _ = child.kill();
