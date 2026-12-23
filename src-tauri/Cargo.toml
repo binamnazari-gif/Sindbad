@@ -1,8 +1,8 @@
 [package]
 name = "sandbad"
-version = "0.1.0"
-description = "Sandbad Windows VPN Client (Alibaba Ecosystem)"
-authors = ["Alibaba Project"]
+version = "2.0.0"
+description = "Sandbad Windows VPN Client"
+authors = ["Sandbad Project"]
 edition = "2021"
 
 [build-dependencies]
