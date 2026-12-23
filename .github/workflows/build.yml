@@ -31,6 +31,25 @@ jobs:
           Copy-Item $exe.FullName -Destination "src-tauri/binaries/sing-box-x86_64-pc-windows-msvc.exe"
           Remove-Item -Recurse -Force "sing-box.zip", "sing-box-tmp"
 
+      - name: Generate default icon if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "src-tauri/icons/icon.ico")) {
+            New-Item -ItemType Directory -Force -Path "src-tauri/icons"
+            Add-Type -AssemblyName System.Drawing
+            $bmp = New-Object System.Drawing.Bitmap(256, 256)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.Clear([System.Drawing.Color]::FromArgb(11, 16, 32))
+            $brush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(56, 189, 248))
+            $g.FillEllipse($brush, 28, 28, 200, 200)
+            $g.Dispose()
+            $icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+            $fs = [System.IO.File]::Create("src-tauri/icons/icon.ico")
+            $icon.Save($fs)
+            $fs.Close()
+            $bmp.Dispose()
+          }
+
       - name: Build Sandbad Installer (NSIS)
         uses: tauri-apps/tauri-action@v0
         env:
