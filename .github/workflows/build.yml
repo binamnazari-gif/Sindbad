@@ -1,1 +1,44 @@
+name: Build Sandbad Windows Installer
 
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Download latest sing-box for Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "src-tauri/binaries"
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/SagerNet/sing-box/releases/latest"
+          $asset = $release.assets | Where-Object { $_.name -like "*windows-amd64.zip" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "sing-box.zip"
+          Expand-Archive -Path "sing-box.zip" -DestinationPath "sing-box-tmp" -Force
+          $exe = Get-ChildItem -Path "sing-box-tmp" -Recurse -Filter "sing-box.exe" | Select-Object -First 1
+          Copy-Item $exe.FullName -Destination "src-tauri/binaries/sing-box-x86_64-pc-windows-msvc.exe"
+          Remove-Item -Recurse -Force "sing-box.zip", "sing-box-tmp"
+
+      - name: Build Sandbad Installer (NSIS)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: src-tauri
+          tagName: v__VERSION__
+          releaseName: "Sandbad v__VERSION__"
+          releaseBody: "نسخه نصبی ویندوز سندباد (متصل به Alibaba-Subs)"
+          releaseDraft: true
+          prerelease: false
