@@ -4,392 +4,1262 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sandbad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
+    /* User preferred Persian font stack (drop IRANSansX-*.woff2 into ui/fonts/ for local offline Persian rendering) */
+    @font-face {
+      font-family: 'IRANSansX';
+      src: url('./fonts/IRANSansX-Regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'IRANSansX';
+      src: url('./fonts/IRANSansX-Medium.woff2') format('woff2');
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'IRANSansX';
+      src: url('./fonts/IRANSansX-DemiBold.woff2') format('woff2');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
-      --bg: #0c0e0d;
-      --surface: #151817;
-      --surface-2: #1c201e;
-      --border: #262b28;
-      --green: #10b981;
-      --green-dim: rgba(16, 185, 129, 0.14);
-      --green-border: rgba(16, 185, 129, 0.45);
-      --gold: #f59e0b;
-      --gold-dim: rgba(245, 158, 11, 0.14);
-      --gold-border: rgba(245, 158, 11, 0.55);
-      --danger: #ef4444;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
+      /* Graphite neutral ramp */
+      --bg-sidebar: #0f0f10;
+      --bg-page: #141415;
+      --bg-card: #19191b;
+      --bg-raised: #232325;
+      --bg-hover: #2a2a2d;
+
+      --hairline: rgba(237, 237, 237, 0.08);
+      --hairline-strong: rgba(237, 237, 237, 0.14);
+
+      --text-primary: #ededed;
+      --text-secondary: #a1a1a6;
+      --text-muted: #85858b;
+
+      /* Single restrained brass/amber accent from Sandbad's navigation-instrument world */
+      --accent: #e5a93c;
+      --accent-soft: rgba(229, 169, 60, 0.12);
+
+      /* Toned semantic colors */
+      --positive: #4cc38a;
+      --positive-soft: rgba(76, 195, 138, 0.12);
+      --negative: #e5484d;
+      --negative-soft: rgba(229, 72, 77, 0.12);
+
+      /* Typography */
+      --font-en: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-fa: 'IRANSansX', 'IRANSans', Tahoma, system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+      /* Motion */
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+      /* Radius scale */
+      --r-sm: 6px;
+      --r-md: 8px;
+      --r-lg: 12px;
+      --r-xl: 16px;
     }
-    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+
+    * {
+      box-sizing: border-box;
     }
-    /* Top Bar */
-    .topbar {
-      height: 56px; background: var(--bg); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-en);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    html[dir="rtl"], html[dir="rtl"] body {
+      font-family: var(--font-fa);
+      font-size: 15px;
+      line-height: 1.7;
+      letter-spacing: 0;
+    }
+
+    html[dir="rtl"] * {
+      letter-spacing: 0 !important;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Icons: Lucide 16px, 1.5 stroke, inherit text role */
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
       flex-shrink: 0;
     }
-    .topbar-left { display: flex; align-items: center; gap: 14px; }
-    .topbar-title { font-size: 20px; font-weight: 600; letter-spacing: 0.3px; }
-    .icon-btn {
-      background: transparent; border: none; color: var(--text); font-size: 19px;
-      cursor: pointer; width: 36px; height: 36px; border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .icon-btn:hover { background: var(--surface-2); }
-    .topbar-right { display: flex; align-items: center; gap: 6px; position: relative; }
 
-    /* Dropdown Menu */
-    .dropdown {
-      display: none; position: absolute; top: 44px; right: 0; width: 220px;
-      background: #181b1a; border: 1px solid var(--border); border-radius: 12px;
-      padding: 6px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-    }
-    .dropdown.open { display: block; }
-    .dropdown button {
-      width: 100%; text-align: start; background: transparent; border: none;
-      color: var(--text); padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
-    }
-    .dropdown button:hover { background: var(--surface-2); }
-
-    /* Drawer */
-    .drawer-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 60;
-    }
-    .drawer-backdrop.open { display: block; }
-    .drawer {
-      position: fixed; top: 0; left: -300px; width: 290px; height: 100vh;
-      background: #121514; border-right: 1px solid var(--border); z-index: 70;
-      padding: 20px 16px; transition: 0.25s; overflow-y: auto;
-    }
-    .drawer.open { left: 0; }
-    .drawer-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 6px; border-bottom: 1px solid var(--border); font-size: 13px;
+    [dir="rtl"] .ico-dir {
+      transform: scaleX(-1);
     }
 
-    /* Update Banner */
-    .update-banner {
-      display: none;
-      background: linear-gradient(90deg, rgba(245, 158, 11, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%);
-      border: 1px solid var(--gold-border);
-      border-radius: 14px;
-      padding: 12px 16px;
-      margin-bottom: 14px;
+    /* App Shell: 240px sidebar + fluid workspace */
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background-color: var(--bg-sidebar);
+      border-inline-end: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
       align-items: center;
       justify-content: space-between;
+      padding-inline: 8px;
+      height: 32px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-mark {
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .version-tag {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Sidebar Navigation */
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-label {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+      padding-inline: 8px;
+      margin-bottom: 4px;
+    }
+
+    .nav-item {
+      height: 36px;
+      padding-inline: 8px;
+      border-radius: var(--r-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: start;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .nav-item:hover {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background-color: var(--bg-raised);
+      border-color: var(--hairline);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .nav-item.active .ico {
+      color: var(--accent);
+    }
+
+    .nav-count {
+      margin-inline-start: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Sidebar Settings Section */
+    .sidebar-settings {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .toggle-row {
+      height: 36px;
+      padding-inline: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: var(--r-md);
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .toggle-row:hover {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .switch {
+      appearance: none;
+      width: 32px;
+      height: 18px;
+      border-radius: 9px;
+      background-color: var(--bg-raised);
+      border: 1px solid var(--hairline-strong);
+      position: relative;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      inset-inline-start: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+      transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+    }
+
+    .switch:checked {
+      background-color: var(--positive-soft);
+      border-color: var(--positive);
+    }
+
+    .switch:checked::after {
+      transform: translateX(14px);
+      background-color: var(--positive);
+    }
+
+    html[dir="rtl"] .switch:checked::after {
+      transform: translateX(-14px);
+    }
+
+    /* Sidebar Footer: Connection Control Dock */
+    .conn-dock {
+      margin-top: auto;
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .conn-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    /* Signature Detail: Crisp telemetry status dot (solid, no glow) */
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease);
+    }
+
+    .status-dot.live {
+      background-color: var(--positive);
+    }
+
+    .status-dot.busy {
+      background-color: var(--accent);
+    }
+
+    .conn-labels {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .conn-state {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conn-node {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      height: 36px;
+      padding-inline: 12px;
+      border-radius: var(--r-md);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn:focus-visible,
+    .nav-item:focus-visible,
+    .filter-tab:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background-color: var(--text-primary);
+      color: var(--bg-page);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #ffffff;
+    }
+
+    .btn-primary.connected {
+      background-color: var(--negative-soft);
+      border-color: rgba(229, 72, 77, 0.35);
+      color: var(--negative);
+      box-shadow: none;
+    }
+
+    .btn-primary.connected:hover:not(:disabled) {
+      background-color: rgba(229, 72, 77, 0.2);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-raised);
+      border-color: var(--hairline);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      border-color: var(--hairline-strong);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+      height: 32px;
+      padding-inline: 8px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--bg-raised);
+      color: var(--text-primary);
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: #141415;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background-color: #f0b84f;
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding-inline: 12px;
+      font-size: 12px;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-page);
+    }
+
+    .topbar {
+      height: 56px;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--hairline);
+      padding-inline: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .page-heading {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Update Banner (quiet graphite + brass indicator, no hue gradient) */
+    .update-banner {
+      display: none;
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline-strong);
+      border-inline-start: 3px solid var(--accent);
+      border-radius: var(--r-lg);
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .update-banner.show {
+      display: flex;
+    }
+
+    .update-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .update-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .update-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .update-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Pages */
+    .page {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .page.active {
+      display: flex;
+    }
+
+    /* Moment: Live Route Telemetry Strip */
+    .telemetry-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-xl);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .route-diagram {
+      display: flex;
+      align-items: center;
       gap: 12px;
       flex-wrap: wrap;
     }
-    .update-banner.show { display: flex; }
-    .update-info { display: flex; flex-direction: column; gap: 3px; }
-    .update-title { font-size: 13.5px; font-weight: 700; color: #fde68a; }
-    .update-sub { font-size: 12px; color: var(--muted); max-width: 520px; }
-    .update-actions { display: flex; align-items: center; gap: 8px; }
 
-    /* Main Content */
-    .content { flex: 1; overflow-y: auto; padding: 16px 20px 140px; max-width: 960px; width: 100%; margin: 0 auto; }
-    .page { display: none; }
-    .page.active { display: block; }
+    .route-endpoint {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-raised);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      padding: 8px 12px;
+      min-width: 0;
+    }
 
-    /* Hero Status Card */
-    .hero-card {
-      background: linear-gradient(180deg, rgba(16,185,129,0.14) 0%, rgba(16,185,129,0.04) 100%);
-      border: 1px solid var(--green-border); border-radius: 16px; padding: 16px 18px; margin-bottom: 16px;
+    .route-endpoint-label {
+      font-size: 12px;
+      color: var(--text-muted);
     }
-    .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .hero-node { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-    .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .hero-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .pill-btn {
-      background: rgba(16,185,129,0.12); border: 1px solid var(--green-border);
-      color: #a7f3d0; padding: 7px 14px; border-radius: 10px; cursor: pointer; font-size: 13px;
-    }
-    .pill-btn:hover { background: rgba(16,185,129,0.22); }
-    .pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Country Filter Pills */
-    .pills-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
-    .country-pill {
-      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-      padding: 7px 14px; border-radius: 12px; cursor: pointer; font-size: 13px; white-space: nowrap;
+    .route-endpoint-val {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
     }
-    .country-pill.active { background: var(--gold-dim); border-color: var(--gold-border); color: #fde68a; font-weight: 600; }
 
-    /* Server Card */
-    .server-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 13px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
-      transition: 0.15s;
+    .route-line {
+      flex: 1;
+      min-width: 24px;
+      height: 1px;
+      background-color: var(--hairline-strong);
+      position: relative;
     }
-    .server-card.selected { border-color: var(--green-border); background: #141d19; }
-    .srv-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
-    .srv-meta { display: flex; gap: 10px; font-size: 12px; align-items: center; }
-    .proto-tag { color: var(--gold); font-weight: 700; }
-    .ping-val { color: var(--green); font-weight: 600; }
-    .ping-bad { color: var(--danger); }
-    .connect-chip {
-      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-      padding: 8px 16px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 500;
-    }
-    .server-card.selected .connect-chip { background: var(--green-dim); border-color: var(--green-border); color: #6ee7b7; }
 
-    /* Double VPN & Monitor Cards */
+    .route-line.active {
+      background-color: var(--positive);
+    }
+
+    .telemetry-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .t-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .t-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .t-stat-val {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    /* Country Filter Row */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .filter-tab {
+      height: 32px;
+      padding-inline: 12px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .filter-tab:hover {
+      background-color: var(--bg-raised);
+      color: var(--text-primary);
+    }
+
+    .filter-tab.active {
+      background-color: var(--bg-raised);
+      border-color: var(--accent);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .filter-tab .mono {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Server Table */
+    .table-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-xl);
+      overflow: hidden;
+    }
+
+    .server-table-head,
+    .server-row {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) 92px 88px 104px;
+      align-items: center;
+      gap: 12px;
+      padding-inline: 16px;
+    }
+
+    .server-table-head {
+      height: 36px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 12px;
+      color: var(--text-muted);
+      background-color: var(--bg-sidebar);
+    }
+
+    .server-row {
+      height: 48px;
+      border-bottom: 1px solid var(--hairline);
+      cursor: pointer;
+      transition: background-color 140ms var(--ease);
+    }
+
+    .server-row:last-child {
+      border-bottom: none;
+    }
+
+    .server-row:hover {
+      background-color: var(--bg-raised);
+    }
+
+    .server-row.selected {
+      background-color: rgba(229, 169, 60, 0.06);
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+
+    html[dir="rtl"] .server-row.selected {
+      box-shadow: inset -2px 0 0 var(--accent);
+    }
+
+    .code-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 24px;
+      border-radius: var(--r-sm);
+      background-color: var(--bg-raised);
+      border: 1px solid var(--hairline);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .srv-name {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .proto-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .ping-cell {
+      text-align: end;
+      font-size: 13px;
+    }
+
+    .ping-ok {
+      color: var(--positive);
+    }
+
+    .ping-warn {
+      color: var(--accent);
+    }
+
+    .ping-bad {
+      color: var(--negative);
+    }
+
+    .ping-none {
+      color: var(--text-muted);
+    }
+
+    .action-cell {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Generic Card */
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px; margin-bottom: 14px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-xl);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .diag-box {
-      background: #101211; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .btn-gold {
-      background: var(--gold); color: #111; border: none; padding: 9px 15px;
-      border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px;
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
     }
-    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-green {
-      background: var(--green); color: #052e16; border: none; padding: 11px 16px;
-      border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
+
+    .card-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
     }
-    textarea, select, input[type="text"] {
-      width: 100%; background: #101211; border: 1px solid var(--border); color: var(--text);
-      border-radius: 10px; padding: 10px; font-size: 13px;
+
+    /* Form Controls */
+    textarea, select {
+      width: 100%;
+      background-color: var(--bg-raised);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 10px 12px;
+      transition: border-color 140ms var(--ease);
     }
+
+    textarea {
+      font-family: var(--font-mono);
+      resize: vertical;
+      min-height: 88px;
+      direction: ltr;
+      text-align: left;
+    }
+
+    select {
+      height: 36px;
+      padding-block: 0;
+    }
+
+    textarea:hover, select:hover {
+      border-color: var(--hairline-strong);
+    }
+
+    /* Double VPN Chain Layout */
+    .chain-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .chain-arrow {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      color: var(--text-muted);
+    }
+
+    /* Diagnostics Grid */
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
     .log-box {
-      background: #080a09; border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; height: 220px; overflow-y: auto; font-family: Consolas, monospace;
-      font-size: 12px; color: #cbd5e1; direction: ltr; text-align: left;
+      background-color: var(--bg-sidebar);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      padding: 16px;
+      height: 280px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      direction: ltr;
+      text-align: left;
     }
 
-    /* Floating Bottom Action Bar */
-    .floating-bar {
-      position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%);
-      width: calc(100% - 32px); max-width: 920px; display: flex; gap: 10px; z-index: 40;
+    .empty-state {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
     }
-    .smart-btn {
-      background: #1a1710; border: 1px solid var(--gold-border); color: var(--gold);
-      border-radius: 14px; padding: 10px 18px; cursor: pointer; font-weight: 700;
-      display: flex; align-items: center; gap: 8px; white-space: nowrap;
-    }
-    .status-pill {
-      flex: 1; background: #101a16; border: 1px solid var(--green-border); border-radius: 14px;
-      padding: 8px 12px 8px 18px; display: flex; justify-content: space-between; align-items: center;
-    }
-    .power-sq {
-      width: 46px; height: 42px; border-radius: 11px; border: none;
-      background: var(--green); color: #fff; font-size: 18px; cursor: pointer; font-weight: bold;
-    }
-    .power-sq.off { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
 
-    /* Bottom Navigation */
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 58px;
-      background: #0f1110; border-top: 1px solid var(--border);
-      display: flex; justify-content: center; gap: 12px; align-items: center; z-index: 45;
+    .update-status-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-inline: 8px;
     }
-    .nav-tab {
-      background: transparent; border: 1px solid transparent; color: var(--muted);
-      padding: 8px 22px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 600;
+
+    /* Scrollbar restraint */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
     }
-    .nav-tab.active { background: var(--gold-dim); border-color: var(--gold-border); color: var(--gold); }
-    .muted { color: var(--muted); font-size: 12px; }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(237, 237, 237, 0.12);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(237, 237, 237, 0.22);
+    }
+
+    @media (max-width: 820px) {
+      .sidebar { width: 208px; }
+      .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chain-grid { grid-template-columns: 1fr; }
+      .chain-arrow { display: none; }
+    }
   </style>
 </head>
 <body>
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="topbar-left">
-      <button class="icon-btn" onclick="toggleDrawer()">☰</button>
-      <div class="topbar-title" id="appTitle">Sandbad</div>
-    </div>
-    <div class="topbar-right">
-      <button class="icon-btn" title="Paste Config" onclick="openQuickPaste()">+</button>
-      <button class="icon-btn" title="Menu" onclick="toggleMenu()">⋮</button>
-      <div id="moreMenu" class="dropdown">
-        <button onclick="refreshSub(); toggleMenu()">🔄 Update Subscription</button>
-        <button onclick="testAllPings(); toggleMenu()">⚡ Test TCP Delays</button>
-        <button onclick="sortByPing(); toggleMenu()">📶 Sort by Ping</button>
-        <button onclick="removeDead(); toggleMenu()">🧹 Delete Invalid Configs</button>
-        <button onclick="checkUpdates(true); toggleMenu()">⬆️ Check for Updates</button>
-        <button onclick="toggleLang(); toggleMenu()">🌐 Language: EN / FA</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Settings Drawer -->
-  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer()"></div>
-  <aside id="drawer" class="drawer">
-    <h3 style="margin-top:0;color:var(--gold);">Sandbad Settings</h3>
-    <div class="drawer-row">
-      <span>Language / زبان</span>
-      <button class="pill-btn" onclick="toggleLang()" id="langBtn">English</button>
-    </div>
-    <div class="drawer-row">
-      <div>
-        <div>TUN Mode (Full System)</div>
-        <div class="muted">Requires Administrator</div>
-      </div>
-      <input type="checkbox" id="tunMode" />
-    </div>
-    <div class="drawer-row">
-      <div>
-        <div>Iran Auto-Bypass (.ir)</div>
-        <div class="muted">Direct access for Iran sites</div>
-      </div>
-      <input type="checkbox" id="bypassIran" checked />
-    </div>
-    <div class="drawer-row">
-      <div>
-        <div>App Version</div>
-        <div class="muted" id="appVersionLabel">v0.1.0</div>
-        <div class="muted" id="drawerUpdateStatus" style="margin-top:3px;"></div>
-      </div>
-      <button class="pill-btn" id="drawerCheckUpdateBtn" onclick="checkUpdates(true)">Check</button>
-    </div>
-    <div class="drawer-row">
-      <span>Clear Core Logs</span>
-      <button class="pill-btn" onclick="clearLogs()">Clear</button>
-    </div>
-  </aside>
-
-  <!-- Main Content -->
-  <main class="content">
-    <!-- Auto-Update Banner -->
-    <div id="updateBanner" class="update-banner">
-      <div class="update-info">
-        <div class="update-title" id="updateBannerTitle">New update available</div>
-        <div class="update-sub" id="updateBannerSub"></div>
-      </div>
-      <div class="update-actions">
-        <button class="btn-gold" id="installUpdateBtn" onclick="installUpdateNow()">⬇ Update Now</button>
-        <button class="icon-btn" title="Dismiss" onclick="dismissUpdateBanner()">✕</button>
-      </div>
-    </div>
-
-    <!-- TAB 1: SUBS -->
-    <section id="page-subs" class="page active">
-      <div class="hero-card">
-        <div class="hero-top">
-          <div class="hero-node">
-            <span id="heroDot" class="dot"></span>
-            <span id="heroNodeName">Not Connected</span>
+  <div class="app-shell">
+    <!-- Left / Start Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <div class="brand-mark" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" style="width:20px;height:20px;">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
           </div>
-          <span class="muted" id="heroSpeed">DL 0.0 KB/s • UL 0.0 KB/s</span>
+          <span class="brand-name" id="brandName">Sandbad</span>
         </div>
-        <div class="hero-bottom">
-          <span class="muted" id="heroCount">Loading servers...</span>
-          <div style="display:flex;gap:8px;">
-            <button class="pill-btn" onclick="refreshSub()">↻ Refresh</button>
-            <button class="pill-btn" onclick="testAllPings()">⚡ Ping</button>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v0.1.0</bdi></span>
+      </div>
+
+      <nav class="nav-group" aria-label="Primary">
+        <div class="nav-label" data-i18n="navWorkspace">Workspace</div>
+        <button class="nav-item active" data-tab="subs" onclick="showTab('subs', this)">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          <span data-i18n="tabSubs">Subscriptions</span>
+          <span class="nav-count mono" id="navSubsCount">0</span>
+        </button>
+        <button class="nav-item" data-tab="configs" onclick="showTab('configs', this)">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 8h10"></path><path d="M7 12h6"></path><path d="M7 16h8"></path></svg>
+          <span data-i18n="tabConfigs">Configs</span>
+          <span class="nav-count mono" id="navCustomCount">0</span>
+        </button>
+        <button class="nav-item" data-tab="double" onclick="showTab('double', this)">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <span data-i18n="tabDouble">Double VPN</span>
+        </button>
+        <button class="nav-item" data-tab="monitor" onclick="showTab('monitor', this)">
+          <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          <span data-i18n="tabMonitor">Diagnostics</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-settings">
+        <div class="nav-label" data-i18n="navSystem">System</div>
+        <label class="toggle-row">
+          <span data-i18n="tunLabel">TUN mode</span>
+          <input type="checkbox" class="switch" id="tunMode" />
+        </label>
+        <label class="toggle-row">
+          <span data-i18n="bypassLabel">Bypass Iran</span>
+          <input type="checkbox" class="switch" id="bypassIran" checked />
+        </label>
+        <button class="nav-item" onclick="toggleLang()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>
+          <span id="langToggleLabel">Persian (فارسی)</span>
+        </button>
+        <button class="nav-item" id="sidebarUpdateBtn" onclick="checkUpdates(true)">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span data-i18n="checkUpdates">Check for updates</span>
+        </button>
+        <div class="update-status-text" id="drawerUpdateStatus"></div>
+      </div>
+
+      <!-- Connection Dock -->
+      <div class="conn-dock">
+        <div class="conn-meta">
+          <span id="dockDot" class="status-dot"></span>
+          <div class="conn-labels">
+            <span class="conn-state" id="dockState">Disconnected</span>
+            <span class="conn-node" id="dockNode"><bdi>No server selected</bdi></span>
           </div>
         </div>
+        <div class="dock-actions">
+          <button class="btn btn-primary" id="powerBtn" onclick="toggleConnect()">
+            <svg class="ico" id="powerIcon" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+            <span id="powerLabel">Connect</span>
+          </button>
+          <button class="btn btn-secondary" id="smartBtn" onclick="smartConnect()">
+            <svg class="ico" viewBox="0 0 24 24" style="color:var(--accent);"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span data-i18n="smartConnect">Smart connect</span>
+          </button>
+        </div>
       </div>
-      <div id="countryPills" class="pills-row"></div>
-      <div id="subsList"></div>
-    </section>
+    </aside>
 
-    <!-- TAB 2: CONFIGS (Manual / Paste) -->
-    <section id="page-configs" class="page">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <strong>Import / Paste Configs</strong>
-          <button class="pill-btn" onclick="pasteFromClipboard()">📋 Import from Clipboard</button>
+    <!-- Fluid Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <h1 class="page-heading" id="pageTitle">Subscriptions</h1>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" onclick="refreshSub()">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><polyline points="21 3 21 8 16 8"></polyline></svg>
+            <span data-i18n="refresh">Refresh</span>
+          </button>
+          <button class="btn btn-ghost" onclick="testAllPings()">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+            <span data-i18n="testDelays">Test delays</span>
+          </button>
+          <button class="btn btn-ghost" onclick="sortByPing()">
+            <svg class="ico" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"></path><path d="M7 20V4"></path><path d="M11 4h10"></path><path d="M11 8h7"></path><path d="M11 12h4"></path></svg>
+            <span data-i18n="sortPing">Sort</span>
+          </button>
+          <button class="btn btn-ghost" onclick="removeDead()">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+            <span data-i18n="cleanDead">Clean dead</span>
+          </button>
         </div>
-        <textarea id="customInput" rows="3" placeholder="Paste vless://, trojan://, vmess://, hy2:// links here..."></textarea>
-        <div style="margin-top:10px;display:flex;gap:8px;">
-          <button class="btn-green" onclick="addCustomConfigs()">+ Add Configs</button>
-        </div>
-      </div>
-      <div id="customList"></div>
-    </section>
+      </header>
 
-    <!-- TAB 3: DOUBLE VPN -->
-    <section id="page-double" class="page">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <strong>🛡 Double VPN (Proxy Chain)</strong>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-            <input type="checkbox" id="doubleEnabled" /> Enable
-          </label>
-        </div>
-        <div style="margin-bottom:10px;">
-          <div class="muted" style="margin-bottom:5px;">Entry Node (Hop 1):</div>
-          <select id="hop1Select"></select>
-        </div>
-        <div style="margin-bottom:14px;">
-          <div class="muted" style="margin-bottom:5px;">Fixed Exit Node (Hop 2):</div>
-          <select id="hop2Select"></select>
-        </div>
-        <div style="display:flex;gap:10px;">
-          <button class="btn-gold" style="flex:1;" onclick="testAllPings()">⚡ Scan Fresh Pairs</button>
-          <button class="btn-green" style="flex:1;" onclick="connectDoubleNow()">Connect Chain</button>
-        </div>
-      </div>
-    </section>
+      <main class="scroll-area">
+        <div class="container">
+          <!-- GitHub Releases Update Banner -->
+          <div id="updateBanner" class="update-banner">
+            <div class="update-copy">
+              <div class="update-title" id="updateBannerTitle"></div>
+              <div class="update-desc" id="updateBannerSub"></div>
+            </div>
+            <div class="update-controls">
+              <button class="btn btn-accent btn-sm" id="installUpdateBtn" onclick="installUpdateNow()">Update now</button>
+              <button class="btn btn-ghost btn-sm" onclick="dismissUpdateBanner()" aria-label="Dismiss">
+                <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+          </div>
 
-    <!-- TAB 4: MONITOR -->
-    <section id="page-monitor" class="page">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <strong>Line & Tunnel Diagnostics</strong>
-          <button class="pill-btn" onclick="runDiag()">↻ Re-Test</button>
-        </div>
-        <div class="grid-2">
-          <div class="diag-box">
-            <div class="muted">Base Internet</div>
-            <div id="diagBase" style="margin-top:6px;font-weight:600;">—</div>
-          </div>
-          <div class="diag-box">
-            <div class="muted">Tunnel & Proxy (10808)</div>
-            <div id="diagTunnel" style="margin-top:6px;font-weight:600;">—</div>
-          </div>
-          <div class="diag-box">
-            <div class="muted">YouTube</div>
-            <div id="diagYt" style="margin-top:6px;font-weight:600;">—</div>
-          </div>
-          <div class="diag-box">
-            <div class="muted">Telegram</div>
-            <div id="diagTg" style="margin-top:6px;font-weight:600;">—</div>
-          </div>
-        </div>
-      </div>
+          <!-- PAGE 1: SUBSCRIPTIONS -->
+          <section id="page-subs" class="page active">
+            <!-- Moment: Route & Connection Telemetry -->
+            <div class="telemetry-card">
+              <div class="route-diagram">
+                <div class="route-endpoint">
+                  <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                  <div>
+                    <div class="route-endpoint-label" data-i18n="localProxy">Local proxy</div>
+                    <div class="route-endpoint-val mono"><bdi dir="ltr">127.0.0.1:10808</bdi></div>
+                  </div>
+                </div>
+                <div class="route-line" id="routeLine1"></div>
+                <div class="route-endpoint">
+                  <span id="heroDot" class="status-dot"></span>
+                  <div>
+                    <div class="route-endpoint-label" data-i18n="activeNode">Active node</div>
+                    <div class="route-endpoint-val" id="heroNodeName"><bdi>Not connected</bdi></div>
+                  </div>
+                </div>
+                <div class="route-line" id="routeLine2"></div>
+                <div class="route-endpoint">
+                  <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path></svg>
+                  <div>
+                    <div class="route-endpoint-label" data-i18n="routingMode">Routing</div>
+                    <div class="route-endpoint-val" id="heroRoutingMode">System proxy</div>
+                  </div>
+                </div>
+              </div>
 
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <strong>Core Logcat</strong>
-          <div style="display:flex;gap:8px;">
-            <button class="pill-btn" onclick="copyLogs()">📋 Copy Logs</button>
-            <button class="pill-btn" onclick="clearLogs()">Clear</button>
-          </div>
-        </div>
-        <div id="logBox" class="log-box"></div>
-      </div>
-    </section>
-  </main>
+              <div class="telemetry-stats">
+                <div class="t-stat">
+                  <span class="t-stat-label" data-i18n="statTotal">Available nodes</span>
+                  <span class="t-stat-val mono" id="statTotalCount">0</span>
+                </div>
+                <div class="t-stat">
+                  <span class="t-stat-label" data-i18n="statResponsive">Responsive nodes</span>
+                  <span class="t-stat-val mono" id="statAliveCount">—</span>
+                </div>
+                <div class="t-stat">
+                  <span class="t-stat-label" data-i18n="statBestPing">Lowest delay</span>
+                  <span class="t-stat-val mono" id="statBestPing">—</span>
+                </div>
+              </div>
+            </div>
 
-  <!-- Floating Status & Smart Connect Bar -->
-  <div class="floating-bar">
-    <button class="smart-btn" onclick="smartConnect()">⚡ Smart Connect</button>
-    <div class="status-pill">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span id="barDot" class="dot"></span>
-        <span id="barStatus" style="font-size:13px;">Disconnected</span>
-      </div>
-      <button id="powerBtn" class="power-sq off" onclick="toggleConnect()">▶</button>
+            <div id="countryPills" class="filter-row"></div>
+
+            <div class="table-card">
+              <div class="server-table-head">
+                <span data-i18n="colRegion">Region</span>
+                <span data-i18n="colServer">Server</span>
+                <span data-i18n="colProtocol">Protocol</span>
+                <span style="text-align:end;" data-i18n="colDelay">Delay</span>
+                <span style="text-align:end;" data-i18n="colAction">Action</span>
+              </div>
+              <div id="subsList"></div>
+            </div>
+          </section>
+
+          <!-- PAGE 2: CUSTOM CONFIGS -->
+          <section id="page-configs" class="page">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="importTitle">Import custom configs</h2>
+                  <div class="card-sub" data-i18n="importSub">Supports VLESS, Trojan, VMess, Hysteria2, and Base64 bundles</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="pasteFromClipboard()">
+                  <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  <span data-i18n="pasteClipboard">Paste clipboard</span>
+                </button>
+              </div>
+              <textarea id="customInput" placeholder="vless://... or trojan://... or Base64 subscription"></textarea>
+              <div style="display:flex;justify-content:flex-end;">
+                <button class="btn btn-primary" onclick="addCustomConfigs()">
+                  <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span data-i18n="addConfigs">Add configs</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="server-table-head">
+                <span data-i18n="colRegion">Region</span>
+                <span data-i18n="colServer">Server</span>
+                <span data-i18n="colProtocol">Protocol</span>
+                <span style="text-align:end;" data-i18n="colDelay">Delay</span>
+                <span style="text-align:end;" data-i18n="colAction">Action</span>
+              </div>
+              <div id="customList"></div>
+            </div>
+          </section>
+
+          <!-- PAGE 3: DOUBLE VPN -->
+          <section id="page-double" class="page">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="doubleTitle">Double VPN chain</h2>
+                  <div class="card-sub" data-i18n="doubleSub">Route traffic through an entry node before exiting via a second server</div>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+                  <span data-i18n="enableChain">Enable chain</span>
+                  <input type="checkbox" class="switch" id="doubleEnabled" />
+                </label>
+              </div>
+
+              <div class="chain-grid">
+                <div class="field-group">
+                  <label class="field-label" for="hop1Select" data-i18n="hop1Label">Entry node (Hop 1)</label>
+                  <select id="hop1Select"></select>
+                </div>
+                <div class="chain-arrow" aria-hidden="true">
+                  <svg class="ico ico-dir" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="hop2Select" data-i18n="hop2Label">Exit node (Hop 2)</label>
+                  <select id="hop2Select"></select>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button class="btn btn-secondary" onclick="testAllPings()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                  <span data-i18n="scanPairs">Scan delays</span>
+                </button>
+                <button class="btn btn-primary" onclick="connectDoubleNow()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                  <span data-i18n="connectChain">Connect chain</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- PAGE 4: DIAGNOSTICS & LOGCAT -->
+          <section id="page-monitor" class="page">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="card-sub" data-i18n="diagSub">Verify direct internet, local proxy port 10808, and endpoint reachability</span>
+              <button class="btn btn-secondary btn-sm" onclick="runDiag()">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><polyline points="21 3 21 8 16 8"></polyline></svg>
+                <span data-i18n="retest">Run test</span>
+              </button>
+            </div>
+
+            <div class="diag-grid">
+              <div class="stat-card">
+                <span class="stat-label" data-i18n="diagBaseLabel">Base internet</span>
+                <span class="stat-value mono" id="diagBase">—</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label" data-i18n="diagTunnelLabel">Tunnel 10808</span>
+                <span class="stat-value mono" id="diagTunnel">—</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">YouTube</span>
+                <span class="stat-value mono" id="diagYt">—</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Telegram</span>
+                <span class="stat-value mono" id="diagTg">—</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title" data-i18n="logcatTitle">Core logcat</h2>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-secondary btn-sm" onclick="copyLogs()">
+                    <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span data-i18n="copyLogs">Copy logs</span>
+                  </button>
+                  <button class="btn btn-ghost btn-sm" onclick="clearLogs()" data-i18n="clearLogs">Clear</button>
+                </div>
+              </div>
+              <div id="logBox" class="log-box"></div>
+            </div>
+          </section>
+        </div>
+      </main>
     </div>
   </div>
-
-  <!-- Bottom Nav -->
-  <nav class="bottom-nav">
-    <button class="nav-tab active" onclick="showTab('subs', this)">🌐 Subs</button>
-    <button class="nav-tab" onclick="showTab('configs', this)">📑 Configs</button>
-    <button class="nav-tab" onclick="showTab('double', this)">🛡 Double</button>
-    <button class="nav-tab" onclick="showTab('monitor', this)">📈 Monitor</button>
-  </nav>
 
   <script>
     const invoke = window.__TAURI__?.core?.invoke;
@@ -397,42 +1267,264 @@
     let pings = {};
     let selectedId = null;
     let activeCountry = 'ALL';
+    let activeTab = 'subs';
     let isConnected = false;
     let lang = 'en';
     let pendingUpdate = null;
 
-    function toggleDrawer() {
-      document.getElementById('drawer').classList.toggle('open');
-      document.getElementById('drawerBackdrop').classList.toggle('open');
+    const I18N = {
+      en: {
+        brand: 'Sandbad',
+        navWorkspace: 'Workspace',
+        navSystem: 'System',
+        tabSubs: 'Subscriptions',
+        tabConfigs: 'Configs',
+        tabDouble: 'Double VPN',
+        tabMonitor: 'Diagnostics',
+        tunLabel: 'TUN mode',
+        bypassLabel: 'Bypass Iran',
+        langToggle: 'Persian (فارسی)',
+        checkUpdates: 'Check for updates',
+        smartConnect: 'Smart connect',
+        connect: 'Connect',
+        disconnect: 'Disconnect',
+        connected: 'Connected',
+        disconnected: 'Disconnected',
+        connecting: 'Connecting',
+        scanning: 'Scanning',
+        notConnected: 'Not connected',
+        noServer: 'No server selected',
+        refresh: 'Refresh',
+        testDelays: 'Test delays',
+        sortPing: 'Sort',
+        cleanDead: 'Clean dead',
+        localProxy: 'Local proxy',
+        activeNode: 'Active node',
+        routingMode: 'Routing',
+        modeProxy: 'System proxy',
+        modeTun: 'TUN interface',
+        modeDouble: 'Double chain',
+        statTotal: 'Available nodes',
+        statResponsive: 'Responsive nodes',
+        statBestPing: 'Lowest delay',
+        colRegion: 'Region',
+        colServer: 'Server',
+        colProtocol: 'Protocol',
+        colDelay: 'Delay',
+        colAction: 'Action',
+        allRegions: 'All',
+        timeout: 'Timeout',
+        emptySubs: 'No subscription servers loaded yet',
+        emptyCustom: 'No custom configs added yet',
+        importTitle: 'Import custom configs',
+        importSub: 'Supports VLESS, Trojan, VMess, Hysteria2, and Base64 bundles',
+        pasteClipboard: 'Paste clipboard',
+        addConfigs: 'Add configs',
+        doubleTitle: 'Double VPN chain',
+        doubleSub: 'Route traffic through an entry node before exiting via a second server',
+        enableChain: 'Enable chain',
+        hop1Label: 'Entry node (Hop 1)',
+        hop2Label: 'Exit node (Hop 2)',
+        scanPairs: 'Scan delays',
+        connectChain: 'Connect chain',
+        diagSub: 'Verify direct internet, local proxy port 10808, and endpoint reachability',
+        retest: 'Run test',
+        diagBaseLabel: 'Base internet',
+        diagTunnelLabel: 'Tunnel 10808',
+        logcatTitle: 'Core logcat',
+        copyLogs: 'Copy logs',
+        clearLogs: 'Clear',
+        testing: 'Testing',
+        offline: 'Offline',
+        failed: 'Failed',
+        ok: 'Reachable',
+        checkingUpdates: 'Checking',
+        upToDate: 'Up to date',
+        updateFailed: 'Check failed',
+        updateNow: 'Update now',
+        downloading: 'Downloading',
+        retryUpdate: 'Retry'
+      },
+      fa: {
+        brand: 'سندباد',
+        navWorkspace: 'فضای کار',
+        navSystem: 'تنظیمات سیستم',
+        tabSubs: 'اشتراک‌ها',
+        tabConfigs: 'کانفیگ دستی',
+        tabDouble: 'دابل وی‌پی‌ان',
+        tabMonitor: 'عیب‌یابی',
+        tunLabel: 'حالت TUN',
+        bypassLabel: 'عبور مستقیم ایران',
+        langToggle: 'English',
+        checkUpdates: 'بررسی آپدیت',
+        smartConnect: 'اتصال هوشمند',
+        connect: 'اتصال',
+        disconnect: 'قطع اتصال',
+        connected: 'متصل',
+        disconnected: 'قطع',
+        connecting: 'در حال اتصال',
+        scanning: 'در حال اسکن',
+        notConnected: 'متصل نیست',
+        noServer: 'سروری انتخاب نشده',
+        refresh: 'بروزرسانی',
+        testDelays: 'تست تاخیر',
+        sortPing: 'مرتب‌سازی',
+        cleanDead: 'حذف خراب‌ها',
+        localProxy: 'پروکسی محلی',
+        activeNode: 'سرور فعال',
+        routingMode: 'مسیر ترافیک',
+        modeProxy: 'پروکسی سیستم',
+        modeTun: 'رابط TUN',
+        modeDouble: 'زنجیره دابل',
+        statTotal: 'کل سرورها',
+        statResponsive: 'سرورهای پاسخگو',
+        statBestPing: 'کمترین تاخیر',
+        colRegion: 'منطقه',
+        colServer: 'سرور',
+        colProtocol: 'پروتکل',
+        colDelay: 'تاخیر',
+        colAction: 'عملیات',
+        allRegions: 'همه',
+        timeout: 'تایم‌اوت',
+        emptySubs: 'هنوز سروری از اشتراک بارگذاری نشده است',
+        emptyCustom: 'هنوز کانفیگ دستی اضافه نشده است',
+        importTitle: 'افزودن کانفیگ دستی',
+        importSub: 'پشتیبانی از VLESS، Trojan، VMess، Hysteria2 و اشتراک Base64',
+        pasteClipboard: 'چسباندن از حافظه',
+        addConfigs: 'افزودن کانفیگ',
+        doubleTitle: 'زنجیره دابل وی‌پی‌ان',
+        doubleSub: 'عبور ترافیک از سرور ورودی و خروج از طریق سرور دوم',
+        enableChain: 'فعال‌سازی زنجیره',
+        hop1Label: 'سرور ورودی (Hop 1)',
+        hop2Label: 'سرور خروجی (Hop 2)',
+        scanPairs: 'اسکن تاخیرها',
+        connectChain: 'اتصال زنجیره‌ای',
+        diagSub: 'بررسی اینترنت پایه، پورت پروکسی محلی 10808 و دسترسی سرویس‌ها',
+        retest: 'اجرای تست',
+        diagBaseLabel: 'اینترنت پایه',
+        diagTunnelLabel: 'تونل 10808',
+        logcatTitle: 'گزارش زنده هسته',
+        copyLogs: 'کپی گزارش',
+        clearLogs: 'پاک‌سازی',
+        testing: 'در حال تست',
+        offline: 'آفلاین',
+        failed: 'ناموفق',
+        ok: 'در دسترس',
+        checkingUpdates: 'در حال بررسی',
+        upToDate: 'برنامه به‌روز است',
+        updateFailed: 'خطا در بررسی',
+        updateNow: 'نصب آپدیت',
+        downloading: 'در حال دانلود',
+        retryUpdate: 'تلاش مجدد'
+      }
+    };
+
+    function t(key) {
+      return I18N[lang][key] || I18N.en[key] || key;
     }
-    function toggleMenu() {
-      document.getElementById('moreMenu').classList.toggle('open');
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
-    function openQuickPaste() {
-      showTab('configs', document.querySelectorAll('.nav-tab')[1]);
-      pasteFromClipboard();
-    }
-    function toggleLang() {
-      lang = lang === 'en' ? 'fa' : 'en';
+
+    function applyTranslations() {
+      document.documentElement.lang = lang;
       document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-      document.getElementById('appTitle').innerText = lang === 'fa' ? 'سندباد' : 'Sandbad';
-      document.getElementById('langBtn').innerText = lang === 'fa' ? 'فارسی' : 'English';
+      document.getElementById('brandName').textContent = t('brand');
+      document.getElementById('langToggleLabel').textContent = t('langToggle');
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+
+      const titleKeyMap = {
+        subs: 'tabSubs',
+        configs: 'tabConfigs',
+        double: 'tabDouble',
+        monitor: 'tabMonitor'
+      };
+      document.getElementById('pageTitle').textContent = t(titleKeyMap[activeTab] || 'tabSubs');
+      updateConnectionVisuals();
+      renderAll();
       if (pendingUpdate && pendingUpdate.has_update) {
         renderUpdateBanner(pendingUpdate);
       }
     }
+
+    function toggleLang() {
+      lang = lang === 'en' ? 'fa' : 'en';
+      applyTranslations();
+    }
+
     function showTab(name, btn) {
+      activeTab = name;
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.nav-item[data-tab]').forEach(b => b.classList.remove('active'));
       document.getElementById('page-' + name).classList.add('active');
       if (btn) btn.classList.add('active');
+
+      const titleKeyMap = {
+        subs: 'tabSubs',
+        configs: 'tabConfigs',
+        double: 'tabDouble',
+        monitor: 'tabMonitor'
+      };
+      document.getElementById('pageTitle').textContent = t(titleKeyMap[name] || 'tabSubs');
+    }
+
+    function updateConnectionVisuals() {
+      const dockDot = document.getElementById('dockDot');
+      const heroDot = document.getElementById('heroDot');
+      const r1 = document.getElementById('routeLine1');
+      const r2 = document.getElementById('routeLine2');
+      const btn = document.getElementById('powerBtn');
+      const label = document.getElementById('powerLabel');
+      const icon = document.getElementById('powerIcon');
+      const srv = servers.find(s => s.id === selectedId);
+      const doubleOn = document.getElementById('doubleEnabled').checked;
+      const tunOn = document.getElementById('tunMode').checked;
+
+      document.getElementById('heroRoutingMode').textContent = doubleOn
+        ? t('modeDouble')
+        : (tunOn ? t('modeTun') : t('modeProxy'));
+
+      if (isConnected) {
+        dockDot.className = 'status-dot live';
+        heroDot.className = 'status-dot live';
+        r1.classList.add('active');
+        r2.classList.add('active');
+        document.getElementById('dockState').textContent = t('connected');
+        const nodeLabel = srv ? srv.name : t('connected');
+        document.getElementById('dockNode').innerHTML = `<bdi>${escapeHtml(nodeLabel)}</bdi>`;
+        document.getElementById('heroNodeName').innerHTML = `<bdi>${escapeHtml(nodeLabel)}</bdi>`;
+        btn.classList.add('connected');
+        label.textContent = t('disconnect');
+        icon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1"></rect>';
+      } else {
+        dockDot.className = 'status-dot';
+        heroDot.className = 'status-dot';
+        r1.classList.remove('active');
+        r2.classList.remove('active');
+        document.getElementById('dockState').textContent = t('disconnected');
+        document.getElementById('dockNode').innerHTML = `<bdi>${escapeHtml(srv ? srv.name : t('noServer'))}</bdi>`;
+        document.getElementById('heroNodeName').innerHTML = `<bdi>${escapeHtml(t('notConnected'))}</bdi>`;
+        btn.classList.remove('connected');
+        label.textContent = t('connect');
+        icon.innerHTML = '<polygon points="6 3 20 12 6 21 6 3"></polygon>';
+      }
     }
 
     async function loadAppVersion() {
       if (!invoke) return;
       try {
         const ver = await invoke('get_app_version');
-        document.getElementById('appVersionLabel').innerText = 'v' + ver;
+        document.getElementById('appVersionLabel').innerHTML = `<bdi dir="ltr">v${escapeHtml(ver)}</bdi>`;
       } catch (_) {}
     }
 
@@ -441,14 +1533,13 @@
       const subEl = document.getElementById('updateBannerSub');
       const btnEl = document.getElementById('installUpdateBtn');
       if (lang === 'fa') {
-        titleEl.innerText = `نسخه جدید v${info.latest_version} آماده نصب است (فعلی: v${info.current_version})`;
-        subEl.innerText = info.release_notes ? info.release_notes.slice(0, 140) : 'نسخه جدید سندباد از GitHub Releases دانلود و نصب می‌شود.';
-        btnEl.innerText = '⬇ آپدیت خودکار';
+        titleEl.innerHTML = `نسخه جدید <bdi dir="ltr" class="mono">v${escapeHtml(info.latest_version)}</bdi> آماده نصب است`;
+        subEl.textContent = info.release_notes ? info.release_notes.slice(0, 140) : 'نسخه جدید سندباد از GitHub Releases دانلود و نصب می‌شود';
       } else {
-        titleEl.innerText = `Update v${info.latest_version} available (current: v${info.current_version})`;
-        subEl.innerText = info.release_notes ? info.release_notes.slice(0, 140) : 'Downloads and runs the latest Sandbad installer from GitHub Releases.';
-        btnEl.innerText = '⬇ Update Now';
+        titleEl.innerHTML = `Version <bdi dir="ltr" class="mono">v${escapeHtml(info.latest_version)}</bdi> is available`;
+        subEl.textContent = info.release_notes ? info.release_notes.slice(0, 140) : 'Downloads and runs the latest Sandbad installer from GitHub Releases';
       }
+      btnEl.textContent = t('updateNow');
       document.getElementById('updateBanner').classList.add('show');
     }
 
@@ -459,28 +1550,28 @@
     async function checkUpdates(manual) {
       if (!invoke) return;
       const statusEl = document.getElementById('drawerUpdateStatus');
-      const btnEl = document.getElementById('drawerCheckUpdateBtn');
+      const btnEl = document.getElementById('sidebarUpdateBtn');
       if (manual) {
         btnEl.disabled = true;
-        statusEl.style.color = 'var(--muted)';
-        statusEl.innerText = lang === 'fa' ? 'در حال بررسی...' : 'Checking...';
+        statusEl.style.color = 'var(--text-muted)';
+        statusEl.textContent = t('checkingUpdates');
       }
       try {
         const info = await invoke('check_for_updates');
-        document.getElementById('appVersionLabel').innerText = 'v' + info.current_version;
+        document.getElementById('appVersionLabel').innerHTML = `<bdi dir="ltr">v${escapeHtml(info.current_version)}</bdi>`;
         if (info.has_update) {
           pendingUpdate = info;
           renderUpdateBanner(info);
-          statusEl.style.color = 'var(--gold)';
-          statusEl.innerText = lang === 'fa' ? `نسخه v${info.latest_version} موجود است` : `v${info.latest_version} available`;
+          statusEl.style.color = 'var(--accent)';
+          statusEl.innerHTML = `<bdi dir="ltr" class="mono">v${escapeHtml(info.latest_version)}</bdi>`;
         } else if (manual) {
-          statusEl.style.color = 'var(--green)';
-          statusEl.innerText = lang === 'fa' ? 'برنامه به‌روز است' : 'Up to date';
+          statusEl.style.color = 'var(--positive)';
+          statusEl.textContent = t('upToDate');
         }
-      } catch (e) {
+      } catch (_) {
         if (manual) {
-          statusEl.style.color = 'var(--danger)';
-          statusEl.innerText = lang === 'fa' ? 'خطا در بررسی آپدیت' : 'Check failed';
+          statusEl.style.color = 'var(--negative)';
+          statusEl.textContent = t('updateFailed');
         }
       } finally {
         if (manual) btnEl.disabled = false;
@@ -492,10 +1583,10 @@
       const btnEl = document.getElementById('installUpdateBtn');
       const subEl = document.getElementById('updateBannerSub');
       btnEl.disabled = true;
-      btnEl.innerText = lang === 'fa' ? '⏳ در حال دانلود...' : '⏳ Downloading...';
-      subEl.innerText = lang === 'fa'
-        ? 'در حال دریافت فایل نصبی جدید؛ پس از اتمام، نصب‌کننده به‌طور خودکار باز می‌شود...'
-        : 'Downloading installer from GitHub Releases; setup will launch automatically...';
+      btnEl.textContent = t('downloading');
+      subEl.textContent = lang === 'fa'
+        ? 'در حال دریافت فایل نصبی جدید؛ پس از اتمام، نصب‌کننده به‌طور خودکار اجرا می‌شود'
+        : 'Downloading installer from GitHub Releases; setup will launch automatically';
       try {
         await invoke('download_and_install_update', {
           downloadUrl: pendingUpdate.download_url,
@@ -503,69 +1594,106 @@
         });
       } catch (e) {
         btnEl.disabled = false;
-        btnEl.innerText = lang === 'fa' ? '⬇ تلاش مجدد' : '⬇ Retry Update';
-        subEl.innerText = (lang === 'fa' ? 'خطا: ' : 'Error: ') + e;
+        btnEl.textContent = t('retryUpdate');
+        subEl.textContent = String(e);
       }
     }
 
     async function refreshSub() {
       if (!invoke) return;
-      document.getElementById('heroCount').innerText = 'Updating servers...';
       try {
         const subList = await invoke('fetch_sub');
         const customOnly = servers.filter(s => s.source === 'custom');
         servers = [...customOnly, ...subList];
         if (!selectedId && servers.length > 0) selectedId = servers[0].id;
         renderAll();
+        updateConnectionVisuals();
       } catch (e) {
-        document.getElementById('heroCount').innerText = 'Error: ' + e;
+        document.getElementById('subsList').innerHTML = `<div class="empty-state">${escapeHtml(String(e))}</div>`;
       }
     }
 
     function renderAll() {
+      const subServers = servers.filter(s => s.source !== 'custom');
+      const customServers = servers.filter(s => s.source === 'custom');
+
+      document.getElementById('navSubsCount').textContent = subServers.length;
+      document.getElementById('navCustomCount').textContent = customServers.length;
+      document.getElementById('statTotalCount').textContent = servers.length;
+
+      const alivePings = Object.values(pings).filter(v => typeof v === 'number' && v > 0);
+      document.getElementById('statAliveCount').textContent = alivePings.length > 0 ? alivePings.length : '—';
+      document.getElementById('statBestPing').innerHTML = alivePings.length > 0
+        ? `<bdi dir="ltr">${Math.min(...alivePings)} ms</bdi>`
+        : '—';
+
       const counts = {};
       servers.forEach(s => { counts[s.country] = (counts[s.country] || 0) + 1; });
-      const pills = [`<button class="country-pill ${activeCountry === 'ALL' ? 'active' : ''}" onclick="setCountry('ALL')">All (${servers.length})</button>`];
-      Object.entries(counts).sort((a,b) => b[1] - a[1]).forEach(([c, n]) => {
-        const flag = servers.find(s => s.country === c)?.flag || '🌐';
-        pills.push(`<button class="country-pill ${activeCountry === c ? 'active' : ''}" onclick="setCountry('${c}')">${flag} ${c} (${n})</button>`);
+      const pills = [
+        `<button class="filter-tab ${activeCountry === 'ALL' ? 'active' : ''}" onclick="setCountry('ALL')">${escapeHtml(t('allRegions'))} <span class="mono">${servers.length}</span></button>`
+      ];
+      Object.entries(counts).sort((a, b) => b[1] - a[1]).forEach(([c, n]) => {
+        pills.push(`<button class="filter-tab ${activeCountry === c ? 'active' : ''}" onclick="setCountry('${escapeHtml(c)}')">${escapeHtml(c)} <span class="mono">${n}</span></button>`);
       });
       document.getElementById('countryPills').innerHTML = pills.join('');
-      document.getElementById('heroCount').innerText = `${servers.length} servers available`;
 
       const filtered = servers.filter(s => activeCountry === 'ALL' || s.country === activeCountry);
-      document.getElementById('subsList').innerHTML = filtered.map(renderCard).join('');
-      document.getElementById('customList').innerHTML = servers.filter(s => s.source === 'custom').map(renderCard).join('');
+      document.getElementById('subsList').innerHTML = filtered.length > 0
+        ? filtered.map(renderRow).join('')
+        : `<div class="empty-state">${escapeHtml(t('emptySubs'))}</div>`;
 
-      const opts = servers.map(s => `<option value="${s.uri}">${s.flag} ${s.name.slice(0, 38)}</option>`).join('');
-      document.getElementById('hop1Select').innerHTML = opts;
-      document.getElementById('hop2Select').innerHTML = opts;
+      document.getElementById('customList').innerHTML = customServers.length > 0
+        ? customServers.map(renderRow).join('')
+        : `<div class="empty-state">${escapeHtml(t('emptyCustom'))}</div>`;
+
+      const opts = servers.map(s => `<option value="${escapeHtml(s.uri)}">[${escapeHtml(s.country)}] ${escapeHtml(s.name.slice(0, 44))}</option>`).join('');
+      const h1 = document.getElementById('hop1Select');
+      const h2 = document.getElementById('hop2Select');
+      const prev1 = h1.value;
+      const prev2 = h2.value;
+      h1.innerHTML = opts;
+      h2.innerHTML = opts;
+      if (prev1) h1.value = prev1;
+      if (prev2) h2.value = prev2;
     }
 
-    function renderCard(s) {
+    function renderRow(s) {
       const p = pings[s.id];
-      const pingHtml = p === undefined ? '' : (p > 0 ? `<span class="ping-val">${p} ms</span>` : `<span class="ping-bad">Timeout</span>`);
+      let pingHtml = `<span class="ping-none">—</span>`;
+      if (typeof p === 'number') {
+        if (p > 0) {
+          const cls = p <= 450 ? 'ping-ok' : 'ping-warn';
+          pingHtml = `<span class="${cls}"><bdi dir="ltr">${p} ms</bdi></span>`;
+        } else {
+          pingHtml = `<span class="ping-bad">${escapeHtml(t('timeout'))}</span>`;
+        }
+      }
       const isSel = s.id === selectedId;
+      const isLiveRow = isSel && isConnected;
+      const cleanName = s.name.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').trim() || s.name;
       return `
-        <div class="server-card ${isSel ? 'selected' : ''}" onclick="selectAndConnect('${s.id}', false)">
-          <div>
-            <div class="srv-title">${s.flag} ${s.name.slice(0, 42)}</div>
-            <div class="srv-meta">
-              <span class="proto-tag">${s.protocol}</span>
-              ${pingHtml}
-            </div>
+        <div class="server-row ${isSel ? 'selected' : ''}" onclick="selectAndConnect('${escapeHtml(s.id)}', false)">
+          <div><span class="code-badge mono">${escapeHtml(s.country)}</span></div>
+          <div class="srv-name" title="${escapeHtml(cleanName)}"><bdi>${escapeHtml(cleanName)}</bdi></div>
+          <div class="proto-label mono">${escapeHtml(s.protocol)}</div>
+          <div class="ping-cell mono">${pingHtml}</div>
+          <div class="action-cell">
+            <button class="btn ${isLiveRow ? 'btn-primary connected' : 'btn-secondary'} btn-sm" onclick="event.stopPropagation(); selectAndConnect('${escapeHtml(s.id)}', true)">
+              ${escapeHtml(isLiveRow ? t('connected') : t('connect'))}
+            </button>
           </div>
-          <button class="connect-chip" onclick="event.stopPropagation(); selectAndConnect('${s.id}', true)">
-            ${isSel && isConnected ? 'Connected' : 'Connect'}
-          </button>
         </div>`;
     }
 
-    function setCountry(c) { activeCountry = c; renderAll(); }
+    function setCountry(c) {
+      activeCountry = c;
+      renderAll();
+    }
 
     async function selectAndConnect(id, doConnect) {
       selectedId = id;
       renderAll();
+      updateConnectionVisuals();
       if (doConnect) {
         if (isConnected) await disconnectNow();
         await connectNow();
@@ -588,6 +1716,7 @@
       if (added.length > 0) selectedId = added[0].id;
       document.getElementById('customInput').value = '';
       renderAll();
+      updateConnectionVisuals();
     }
 
     async function testAllPings() {
@@ -614,7 +1743,9 @@
     }
 
     async function smartConnect() {
-      document.getElementById('barStatus').innerText = 'Scanning fastest server...';
+      const dockDot = document.getElementById('dockDot');
+      dockDot.className = 'status-dot busy';
+      document.getElementById('dockState').textContent = t('scanning');
       await testAllPings();
       const best = servers.find(s => pings[s.id] > 0);
       if (best) {
@@ -622,7 +1753,7 @@
         if (isConnected) await disconnectNow();
         await connectNow();
       } else {
-        document.getElementById('barStatus').innerText = 'No responsive server found';
+        updateConnectionVisuals();
       }
     }
 
@@ -645,7 +1776,8 @@
       const doubleUri = doubleOn ? document.getElementById('hop2Select').value : null;
       if (!uri) return;
 
-      document.getElementById('barStatus').innerText = 'Connecting...';
+      document.getElementById('dockDot').className = 'status-dot busy';
+      document.getElementById('dockState').textContent = t('connecting');
       try {
         await invoke('connect_vpn', {
           options: {
@@ -656,16 +1788,12 @@
           }
         });
         isConnected = true;
-        document.getElementById('heroDot').classList.add('on');
-        document.getElementById('barDot').classList.add('on');
-        document.getElementById('heroNodeName').innerText = srv ? `${srv.flag} ${srv.name}` : 'Connected';
-        document.getElementById('barStatus').innerText = doubleOn ? 'Connected (Double VPN)' : 'Connected. Ready.';
-        const btn = document.getElementById('powerBtn');
-        btn.classList.remove('off');
-        btn.innerText = '■';
+        updateConnectionVisuals();
         renderAll();
       } catch (e) {
-        document.getElementById('barStatus').innerText = 'Error: ' + e;
+        isConnected = false;
+        updateConnectionVisuals();
+        document.getElementById('dockNode').textContent = String(e);
       }
     }
 
@@ -673,41 +1801,50 @@
       if (!invoke) return;
       await invoke('disconnect_vpn');
       isConnected = false;
-      document.getElementById('heroDot').classList.remove('on');
-      document.getElementById('barDot').classList.remove('on');
-      document.getElementById('heroNodeName').innerText = 'Not Connected';
-      document.getElementById('barStatus').innerText = 'Disconnected';
-      const btn = document.getElementById('powerBtn');
-      btn.classList.add('off');
-      btn.innerText = '▶';
+      updateConnectionVisuals();
       renderAll();
     }
 
     async function runDiag() {
       if (!invoke) return;
-      document.getElementById('diagBase').innerText = 'Testing...';
-      document.getElementById('diagTunnel').innerText = 'Testing...';
+      document.getElementById('diagBase').textContent = t('testing');
+      document.getElementById('diagTunnel').textContent = t('testing');
+      document.getElementById('diagYt').textContent = '—';
+      document.getElementById('diagTg').textContent = '—';
       const res = await invoke('run_diagnostics');
-      document.getElementById('diagBase').innerHTML = res.base_ms > 0 ? `<span class="ping-val">Online • ${res.base_ms}ms</span>` : `<span class="ping-bad">Offline</span>`;
-      document.getElementById('diagTunnel').innerHTML = res.tunnel_ms > 0 ? `<span class="ping-val">Passing • ${res.tunnel_ms}ms</span>` : `<span class="ping-bad">Blocked / Failed</span>`;
-      document.getElementById('diagYt').innerHTML = res.youtube_ok ? `<span class="ping-val">OK</span>` : `<span class="ping-bad">Failed</span>`;
-      document.getElementById('diagTg').innerHTML = res.telegram_ok ? `<span class="ping-val">OK</span>` : `<span class="ping-bad">Failed</span>`;
+      document.getElementById('diagBase').innerHTML = res.base_ms > 0
+        ? `<span class="ping-ok"><bdi dir="ltr">${res.base_ms} ms</bdi></span>`
+        : `<span class="ping-bad">${escapeHtml(t('offline'))}</span>`;
+      document.getElementById('diagTunnel').innerHTML = res.tunnel_ms > 0
+        ? `<span class="ping-ok"><bdi dir="ltr">${res.tunnel_ms} ms</bdi></span>`
+        : `<span class="ping-bad">${escapeHtml(t('failed'))}</span>`;
+      document.getElementById('diagYt').innerHTML = res.youtube_ok
+        ? `<span class="ping-ok">${escapeHtml(t('ok'))}</span>`
+        : `<span class="ping-bad">${escapeHtml(t('failed'))}</span>`;
+      document.getElementById('diagTg').innerHTML = res.telegram_ok
+        ? `<span class="ping-ok">${escapeHtml(t('ok'))}</span>`
+        : `<span class="ping-bad">${escapeHtml(t('failed'))}</span>`;
     }
 
     async function copyLogs() {
       try { await navigator.clipboard.writeText(document.getElementById('logBox').innerText); } catch (_) {}
     }
+
     async function clearLogs() {
       if (invoke) await invoke('clear_logs');
     }
 
+    document.getElementById('tunMode').addEventListener('change', updateConnectionVisuals);
+    document.getElementById('doubleEnabled').addEventListener('change', updateConnectionVisuals);
+
     setInterval(async () => {
       if (invoke) {
         const logs = await invoke('get_logs');
-        document.getElementById('logBox').innerHTML = logs.map(l => `<div>${l}</div>`).join('');
+        document.getElementById('logBox').innerHTML = logs.map(l => `<div>${escapeHtml(l)}</div>`).join('');
       }
     }, 1500);
 
+    applyTranslations();
     loadAppVersion();
     refreshSub();
     setTimeout(() => checkUpdates(false), 3000);
