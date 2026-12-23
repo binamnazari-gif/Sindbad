@@ -1022,7 +1022,7 @@
           </div>
           <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v3</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v4</bdi></span>
       </div>
 
       <!-- Fixed Connection Dock directly under Sandbad -->
@@ -1185,7 +1185,7 @@
                   <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
                   <div>
                     <div class="route-endpoint-label" data-i18n="localProxy">Local proxy</div>
-                    <div class="route-endpoint-val mono"><bdi dir="ltr">127.0.0.1:10808</bdi></div>
+                    <div class="route-endpoint-val mono" id="localProxyAddr"><bdi dir="ltr">127.0.0.1:17808</bdi></div>
                   </div>
                 </div>
                 <div class="route-line" id="routeLine1"></div>
@@ -1342,7 +1342,7 @@
           <!-- PAGE 4: DIAGNOSTICS -->
           <section id="page-monitor" class="page">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-              <span class="card-sub" data-i18n="diagSub">Verify direct internet, local proxy port 10808, and endpoint reachability</span>
+              <span class="card-sub" data-i18n="diagSub">Verify direct internet, local proxy local proxy port, and endpoint reachability</span>
               <button class="btn btn-secondary btn-sm" onclick="runDiag()">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><polyline points="21 3 21 8 16 8"></polyline></svg>
                 <span data-i18n="retest">Run test</span>
@@ -1355,7 +1355,7 @@
                 <span class="stat-value mono mono-fa" id="diagBase">—</span>
               </div>
               <div class="stat-card">
-                <span class="stat-label" data-i18n="diagTunnelLabel">Tunnel 10808</span>
+                <span class="stat-label" data-i18n="diagTunnelLabel">Local tunnel</span>
                 <span class="stat-value mono mono-fa" id="diagTunnel">—</span>
               </div>
               <div class="stat-card">
@@ -1553,10 +1553,10 @@
         scanningPairs: 'Scanning V2Ray + WireGuard pairs...',
         nextPair: 'Next',
         emptyPairs: 'No working Double VPN pairs yet. Add your WireGuard config above and click Scan Fresh Pairs.',
-        diagSub: 'Verify direct internet, local proxy port 10808, and endpoint reachability',
+        diagSub: 'Verify direct internet, local proxy local proxy port, and endpoint reachability',
         retest: 'Run test',
         diagBaseLabel: 'Base internet',
-        diagTunnelLabel: 'Tunnel 10808',
+        diagTunnelLabel: 'Local tunnel',
         diagYtLabel: 'YouTube',
         diagTgLabel: 'Telegram',
         logcatTitle: 'Core logcat',
@@ -1652,10 +1652,10 @@
         scanningPairs: 'در حال اسکن ترکیب وی‌توری و وایرگارد...',
         nextPair: 'بعدی',
         emptyPairs: 'هنوز جفت آماده دابل وی‌پی‌ان پیدا نشده است. بالا وایرگارد را اضافه کرده و اسکن جفت‌های جدید را بزنید.',
-        diagSub: 'بررسی اینترنت پایه، پورت پروکسی محلی ۱۰۸۰۸ و دسترسی سرویس‌ها',
+        diagSub: 'بررسی اینترنت پایه، پورت پروکسی محلی و دسترسی سرویس‌ها',
         retest: 'اجرای تست',
         diagBaseLabel: 'اینترنت پایه',
-        diagTunnelLabel: 'تونل ۱۰۸۰۸',
+        diagTunnelLabel: 'تونل محلی',
         diagYtLabel: 'یوتیوب',
         diagTgLabel: 'تلگرام',
         logcatTitle: 'گزارش زنده هسته',
@@ -1807,7 +1807,7 @@
     }
 
     function formatShortVersion(ver) {
-      const parts = String(ver || '3.0.0').replace(/^v/i, '').split('.');
+      const parts = String(ver || '4.0.0').replace(/^v/i, '').split('.');
       if (parts.length === 3 && parts[1] === '0' && parts[2] === '0') {
         return 'v' + parts[0];
       }
@@ -2492,6 +2492,7 @@
       if (!invoke) return;
       try {
         const st = await invoke('get_traffic_stats');
+        if (st.proxy_port) document.getElementById('localProxyAddr').innerHTML = `<bdi dir="ltr">127.0.0.1:${st.proxy_port}</bdi>`;
         const dlSpd = formatSpeed(st.down_bps);
         const ulSpd = formatSpeed(st.up_bps);
         document.getElementById('dockDown').textContent = `${t('dlShort')} ${dlSpd}`;
