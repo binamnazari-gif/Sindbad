@@ -1,292 +1,449 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سندباد | Sandbad</title>
+  <title>Sandbad</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #131a2e;
-      --panel-2: #1b2440;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
+      --bg: #0c0e0d;
+      --surface: #151817;
+      --surface-2: #1c201e;
+      --border: #262b28;
+      --green: #10b981;
+      --green-dim: rgba(16, 185, 129, 0.14);
+      --green-border: rgba(16, 185, 129, 0.45);
+      --gold: #f59e0b;
+      --gold-dim: rgba(245, 158, 11, 0.14);
+      --gold-border: rgba(245, 158, 11, 0.55);
       --danger: #ef4444;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #243052;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
     }
-    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
-      display: flex; height: 100vh; overflow: hidden;
+      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
     }
-    .sidebar {
-      width: 220px; background: var(--panel); border-left: 1px solid var(--border);
-      padding: 20px 14px; display: flex; flex-direction: column; gap: 8px;
+    /* Top Bar */
+    .topbar {
+      height: 56px; background: var(--bg); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+      flex-shrink: 0;
     }
-    .brand {
-      padding: 8px 10px 18px; border-bottom: 1px solid var(--border); margin-bottom: 8px;
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .topbar-title { font-size: 20px; font-weight: 600; letter-spacing: 0.3px; }
+    .icon-btn {
+      background: transparent; border: none; color: var(--text); font-size: 19px;
+      cursor: pointer; width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
     }
-    .brand h1 { margin: 0; font-size: 20px; color: var(--accent); }
-    .brand span { font-size: 12px; color: var(--muted); }
-    .nav-btn {
-      background: transparent; border: none; color: var(--muted);
-      text-align: right; padding: 12px 14px; border-radius: 10px;
-      cursor: pointer; font-size: 14px; transition: 0.2s;
+    .icon-btn:hover { background: var(--surface-2); }
+    .topbar-right { display: flex; align-items: center; gap: 6px; position: relative; }
+
+    /* Dropdown Menu */
+    .dropdown {
+      display: none; position: absolute; top: 44px; right: 0; width: 220px;
+      background: #181b1a; border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
     }
-    .nav-btn:hover { background: var(--panel-2); color: var(--text); }
-    .nav-btn.active { background: var(--accent); color: #06101f; font-weight: bold; }
-    .main { flex: 1; padding: 24px; overflow-y: auto; }
+    .dropdown.open { display: block; }
+    .dropdown button {
+      width: 100%; text-align: start; background: transparent; border: none;
+      color: var(--text); padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    .dropdown button:hover { background: var(--surface-2); }
+
+    /* Drawer */
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 60;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; left: -300px; width: 290px; height: 100vh;
+      background: #121514; border-right: 1px solid var(--border); z-index: 70;
+      padding: 20px 16px; transition: 0.25s; overflow-y: auto;
+    }
+    .drawer.open { left: 0; }
+    .drawer-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 6px; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+
+    /* Main Content */
+    .content { flex: 1; overflow-y: auto; padding: 16px 20px 140px; max-width: 960px; width: 100%; margin: 0 auto; }
     .page { display: none; }
     .page.active { display: block; }
+
+    /* Hero Status Card */
+    .hero-card {
+      background: linear-gradient(180deg, rgba(16,185,129,0.14) 0%, rgba(16,185,129,0.04) 100%);
+      border: 1px solid var(--green-border); border-radius: 16px; padding: 16px 18px; margin-bottom: 16px;
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .hero-node { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .hero-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .pill-btn {
+      background: rgba(16,185,129,0.12); border: 1px solid var(--green-border);
+      color: #a7f3d0; padding: 7px 14px; border-radius: 10px; cursor: pointer; font-size: 13px;
+    }
+    .pill-btn:hover { background: rgba(16,185,129,0.22); }
+
+    /* Country Filter Pills */
+    .pills-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+    .country-pill {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 14px; border-radius: 12px; cursor: pointer; font-size: 13px; white-space: nowrap;
+    }
+    .country-pill.active { background: var(--gold-dim); border-color: var(--gold-border); color: #fde68a; font-weight: 600; }
+
+    /* Server Card */
+    .server-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+      transition: 0.15s;
+    }
+    .server-card.selected { border-color: var(--green-border); background: #141d19; }
+    .srv-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+    .srv-meta { display: flex; gap: 10px; font-size: 12px; align-items: center; }
+    .proto-tag { color: var(--gold); font-weight: 700; }
+    .ping-val { color: var(--green); font-weight: 600; }
+    .ping-bad { color: var(--danger); }
+    .connect-chip {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 16px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 500;
+    }
+    .server-card.selected .connect-chip { background: var(--green-dim); border-color: var(--green-border); color: #6ee7b7; }
+
+    /* Double VPN & Monitor Cards */
     .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin-bottom: 14px;
     }
-    .connect-wrap {
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; padding: 28px 10px; gap: 16px;
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .diag-box {
+      background: #101211; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
     }
-    .power-btn {
-      width: 150px; height: 150px; border-radius: 50%;
-      border: 4px solid var(--border); background: var(--panel-2);
-      color: var(--text); font-size: 18px; font-weight: bold;
-      cursor: pointer; transition: 0.25s; box-shadow: 0 0 25px rgba(56,189,248,0.15);
+    .btn-gold {
+      background: var(--gold); color: #111; border: none; padding: 11px 16px;
+      border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
     }
-    .power-btn.connected {
-      border-color: var(--accent-2); background: rgba(34,197,94,0.15);
-      color: var(--accent-2); box-shadow: 0 0 35px rgba(34,197,94,0.35);
+    .btn-green {
+      background: var(--green); color: #052e16; border: none; padding: 11px 16px;
+      border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
     }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .btn {
-      background: var(--accent); color: #06101f; border: none;
-      padding: 9px 14px; border-radius: 9px; font-weight: bold; cursor: pointer;
+    textarea, select, input[type="text"] {
+      width: 100%; background: #101211; border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px; font-size: 13px;
     }
-    .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-    .btn.danger { background: var(--danger); color: #fff; }
-    input, textarea, select {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 9px; padding: 10px; width: 100%; font-size: 13px;
-    }
-    .server-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; margin-top: 12px; }
-    .server-item {
-      display: flex; justify-content: space-between; align-items: center;
-      background: var(--panel-2); padding: 11px 14px; border-radius: 10px;
-      border: 1px solid transparent; cursor: pointer;
-    }
-    .server-item.selected { border-color: var(--accent); background: rgba(56,189,248,0.12); }
-    .badge {
-      font-size: 11px; padding: 3px 8px; border-radius: 6px;
-      background: #0f172a; color: var(--accent); margin-left: 6px;
-    }
-    .ping-ok { color: var(--accent-2); font-weight: bold; font-size: 12px; }
-    .ping-bad { color: var(--danger); font-size: 12px; }
     .log-box {
-      background: #050814; border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; height: 280px; overflow-y: auto; font-family: monospace;
-      font-size: 12px; direction: ltr; text-align: left; color: #cbd5e1;
+      background: #080a09; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; height: 220px; overflow-y: auto; font-family: Consolas, monospace;
+      font-size: 12px; color: #cbd5e1; direction: ltr; text-align: left;
     }
-    .toggle-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 0; border-bottom: 1px solid var(--border);
+
+    /* Floating Bottom Action Bar */
+    .floating-bar {
+      position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 920px; display: flex; gap: 10px; z-index: 40;
     }
-    .toggle-row:last-child { border-bottom: none; }
-    .muted { color: var(--muted); font-size: 13px; }
+    .smart-btn {
+      background: #1a1710; border: 1px solid var(--gold-border); color: var(--gold);
+      border-radius: 14px; padding: 10px 18px; cursor: pointer; font-weight: 700;
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .status-pill {
+      flex: 1; background: #101a16; border: 1px solid var(--green-border); border-radius: 14px;
+      padding: 8px 12px 8px 18px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .power-sq {
+      width: 46px; height: 42px; border-radius: 11px; border: none;
+      background: var(--green); color: #fff; font-size: 18px; cursor: pointer; font-weight: bold;
+    }
+    .power-sq.off { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 58px;
+      background: #0f1110; border-top: 1px solid var(--border);
+      display: flex; justify-content: center; gap: 12px; align-items: center; z-index: 45;
+    }
+    .nav-tab {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      padding: 8px 22px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .nav-tab.active { background: var(--gold-dim); border-color: var(--gold-border); color: var(--gold); }
+    .muted { color: var(--muted); font-size: 12px; }
   </style>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand">
-      <h1>سندباد | Sandbad</h1>
-      <span>نسخه ویندوز علی‌بابا</span>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" onclick="toggleDrawer()">☰</button>
+      <div class="topbar-title" id="appTitle">Sandbad</div>
     </div>
-    <button class="nav-btn active" onclick="showPage('home', this)">🏠 خانه و اتصال</button>
-    <button class="nav-btn" onclick="showPage('servers', this)">🌐 سرورها و کانفیگ</button>
-    <button class="nav-btn" onclick="showPage('double', this)">🛡️ دابل وی‌پی‌ان</button>
-    <button class="nav-btn" onclick="showPage('monitor', this)">📊 مانیتور و لاگ</button>
-    <button class="nav-btn" onclick="showPage('settings', this)">⚙️ تنظیمات</button>
+    <div class="topbar-right">
+      <button class="icon-btn" title="Paste Config" onclick="openQuickPaste()">+</button>
+      <button class="icon-btn" title="Menu" onclick="toggleMenu()">⋮</button>
+      <div id="moreMenu" class="dropdown">
+        <button onclick="refreshSub(); toggleMenu()">🔄 Update Subscription</button>
+        <button onclick="testAllPings(); toggleMenu()">⚡ Test TCP Delays</button>
+        <button onclick="sortByPing(); toggleMenu()">📶 Sort by Ping</button>
+        <button onclick="removeDead(); toggleMenu()">🧹 Delete Invalid Configs</button>
+        <button onclick="toggleLang(); toggleMenu()">🌐 Language: EN / FA</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Settings Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer()"></div>
+  <aside id="drawer" class="drawer">
+    <h3 style="margin-top:0;color:var(--gold);">Sandbad Settings</h3>
+    <div class="drawer-row">
+      <span>Language / زبان</span>
+      <button class="pill-btn" onclick="toggleLang()" id="langBtn">English</button>
+    </div>
+    <div class="drawer-row">
+      <div>
+        <div>TUN Mode (Full System)</div>
+        <div class="muted">Requires Administrator</div>
+      </div>
+      <input type="checkbox" id="tunMode" />
+    </div>
+    <div class="drawer-row">
+      <div>
+        <div>Iran Auto-Bypass (.ir)</div>
+        <div class="muted">Direct access for Iran sites</div>
+      </div>
+      <input type="checkbox" id="bypassIran" checked />
+    </div>
+    <div class="drawer-row">
+      <span>Clear Core Logs</span>
+      <button class="pill-btn" onclick="clearLogs()">Clear</button>
+    </div>
   </aside>
 
-  <main class="main">
-    <!-- خانه -->
-    <section id="page-home" class="page active">
-      <div class="card connect-wrap">
-        <button id="powerBtn" class="power-btn" onclick="toggleConnect()">اتصال</button>
-        <div id="statusText" style="font-size:15px;font-weight:bold;">آماده اتصال</div>
-        <div id="selectedServerLabel" class="muted">سروری انتخاب نشده است</div>
-        <div class="row">
-          <button class="btn secondary" onclick="refreshSub()">🔄 بروزرسانی ساب علی‌بابا</button>
-          <button class="btn secondary" onclick="smartConnect()">⚡ اتصال هوشمند (سریع‌ترین)</button>
-        </div>
-      </div>
-      <div class="card">
-        <div style="font-weight:bold;margin-bottom:8px;">وضعیت مخزن Alibaba-Subs</div>
-        <div id="metaInfo" class="muted">در حال دریافت اطلاعات...</div>
-      </div>
-    </section>
-
-    <!-- سرورها -->
-    <section id="page-servers" class="page">
-      <div class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-          <strong>افزودن کانفیگ دستی (کپی‌پیست)</strong>
-          <button class="btn secondary" onclick="pasteFromClipboard()">📋 پیست از کلیپ‌بورد</button>
-        </div>
-        <textarea id="customInput" rows="3" placeholder="لینک‌های vless:// ، trojan:// ، vmess:// یا hy2:// را اینجا پیست کنید..."></textarea>
-        <div class="row" style="margin-top:8px;">
-          <button class="btn" onclick="addCustomConfigs()">➕ افزودن به لیست</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-          <div class="row">
-            <select id="countryFilter" onchange="renderServers()" style="width:160px;">
-              <option value="ALL">همه کشورها</option>
-            </select>
-            <button class="btn secondary" onclick="testAllPings()">📡 تست پینگ سرورها</button>
+  <!-- Main Content -->
+  <main class="content">
+    <!-- TAB 1: SUBS -->
+    <section id="page-subs" class="page active">
+      <div class="hero-card">
+        <div class="hero-top">
+          <div class="hero-node">
+            <span id="heroDot" class="dot"></span>
+            <span id="heroNodeName">Not Connected</span>
           </div>
-          <span id="serverCount" class="muted">0 سرور</span>
+          <span class="muted" id="heroSpeed">DL 0.0 KB/s • UL 0.0 KB/s</span>
         </div>
-        <div id="serverList" class="server-list"></div>
+        <div class="hero-bottom">
+          <span class="muted" id="heroCount">Loading servers...</span>
+          <div style="display:flex;gap:8px;">
+            <button class="pill-btn" onclick="refreshSub()">↻ Refresh</button>
+            <button class="pill-btn" onclick="testAllPings()">⚡ Ping</button>
+          </div>
+        </div>
       </div>
+      <div id="countryPills" class="pills-row"></div>
+      <div id="subsList"></div>
     </section>
 
-    <!-- دابل وی‌پی‌ان -->
+    <!-- TAB 2: CONFIGS (Manual / Paste) -->
+    <section id="page-configs" class="page">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong>Import / Paste Configs</strong>
+          <button class="pill-btn" onclick="pasteFromClipboard()">📋 Import from Clipboard</button>
+        </div>
+        <textarea id="customInput" rows="3" placeholder="Paste vless://, trojan://, vmess://, hy2:// links here..."></textarea>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button class="btn-green" onclick="addCustomConfigs()">+ Add Configs</button>
+        </div>
+      </div>
+      <div id="customList"></div>
+    </section>
+
+    <!-- TAB 3: DOUBLE VPN -->
     <section id="page-double" class="page">
       <div class="card">
-        <h3 style="margin-top:0;">🛡️ دابل وی‌پی‌ان (Double VPN)</h3>
-        <p class="muted">ترافیک ابتدا از سرور اول (ورودی) عبور کرده و سپس از طریق سرور دوم (خروجی) به اینترنت متصل می‌شود.</p>
-        <div class="toggle-row">
-          <span>فعال‌سازی دابل وی‌پی‌ان</span>
-          <input type="checkbox" id="doubleEnabled" style="width:auto;" />
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong>🛡️ Double VPN (Proxy Chain)</strong>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" id="doubleEnabled" /> Enable
+          </label>
         </div>
-        <div style="margin-top:12px;">
-          <label class="muted">سرور اول (ورودی - Hop 1):</label>
-          <select id="hop1Select" style="margin-top:6px;"></select>
+        <div style="margin-bottom:10px;">
+          <div class="muted" style="margin-bottom:5px;">Entry Node (Hop 1):</div>
+          <select id="hop1Select"></select>
         </div>
-        <div style="margin-top:12px;">
-          <label class="muted">سرور دوم (خروجی - Hop 2):</label>
-          <select id="hop2Select" style="margin-top:6px;"></select>
+        <div style="margin-bottom:14px;">
+          <div class="muted" style="margin-bottom:5px;">Fixed Exit Node (Hop 2):</div>
+          <select id="hop2Select"></select>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-gold" style="flex:1;" onclick="testAllPings()">⚡ Scan Fresh Pairs</button>
+          <button class="btn-green" style="flex:1;" onclick="connectDoubleNow()">Connect Chain</button>
         </div>
       </div>
     </section>
 
-    <!-- مانیتور -->
+    <!-- TAB 4: MONITOR -->
     <section id="page-monitor" class="page">
       <div class="card">
-        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-          <strong>📊 مانیتور زنده و لاگ هسته</strong>
-          <span id="uptimeLabel" class="muted">مدت اتصال: 00:00:00</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong>Line & Tunnel Diagnostics</strong>
+          <button class="pill-btn" onclick="runDiag()">↻ Re-Test</button>
+        </div>
+        <div class="grid-2">
+          <div class="diag-box">
+            <div class="muted">Base Internet</div>
+            <div id="diagBase" style="margin-top:6px;font-weight:600;">—</div>
+          </div>
+          <div class="diag-box">
+            <div class="muted">Tunnel & Proxy (10808)</div>
+            <div id="diagTunnel" style="margin-top:6px;font-weight:600;">—</div>
+          </div>
+          <div class="diag-box">
+            <div class="muted">YouTube</div>
+            <div id="diagYt" style="margin-top:6px;font-weight:600;">—</div>
+          </div>
+          <div class="diag-box">
+            <div class="muted">Telegram</div>
+            <div id="diagTg" style="margin-top:6px;font-weight:600;">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong>Core Logcat</strong>
+          <div style="display:flex;gap:8px;">
+            <button class="pill-btn" onclick="copyLogs()">📋 Copy Logs</button>
+            <button class="pill-btn" onclick="clearLogs()">Clear</button>
+          </div>
         </div>
         <div id="logBox" class="log-box"></div>
       </div>
     </section>
-
-    <!-- تنظیمات -->
-    <section id="page-settings" class="page">
-      <div class="card">
-        <h3 style="margin-top:0;">⚙️ تنظیمات سندباد</h3>
-        <div class="toggle-row">
-          <div>
-            <div>حالت کل سیستم (TUN Mode - مثل گوشی)</div>
-            <div class="muted">تمام برنامه‌ها و بازی‌های ویندوز از فیلترشکن عبور می‌کنند (نیاز به اجرای Administrator)</div>
-          </div>
-          <input type="checkbox" id="tunMode" style="width:auto;" />
-        </div>
-        <div class="toggle-row">
-          <div>
-            <div>عبور مستقیم سایت‌های ایرانی (.ir)</div>
-            <div class="muted">سایت‌ها و بانک‌های ایرانی بدون فیلترشکن و مستقیم باز می‌شوند</div>
-          </div>
-          <input type="checkbox" id="bypassIran" checked style="width:auto;" />
-        </div>
-      </div>
-    </section>
   </main>
+
+  <!-- Floating Status & Smart Connect Bar -->
+  <div class="floating-bar">
+    <button class="smart-btn" onclick="smartConnect()">⚡ Smart Connect</button>
+    <div class="status-pill">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="barDot" class="dot"></span>
+        <span id="barStatus" style="font-size:13px;">Disconnected</span>
+      </div>
+      <button id="powerBtn" class="power-sq off" onclick="toggleConnect()">▶</button>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" onclick="showTab('subs', this)">🌐 Subs</button>
+    <button class="nav-tab" onclick="showTab('configs', this)">📑 Configs</button>
+    <button class="nav-tab" onclick="showTab('double', this)">🛡️ Double</button>
+    <button class="nav-tab" onclick="showTab('monitor', this)">📈 Monitor</button>
+  </nav>
 
   <script>
     const invoke = window.__TAURI__?.core?.invoke;
     let servers = [];
     let pings = {};
     let selectedId = null;
+    let activeCountry = 'ALL';
     let isConnected = false;
-    let connectedAt = null;
+    let lang = 'en';
 
-    function showPage(name, btn) {
+    function toggleDrawer() {
+      document.getElementById('drawer').classList.toggle('open');
+      document.getElementById('drawerBackdrop').classList.toggle('open');
+    }
+    function toggleMenu() {
+      document.getElementById('moreMenu').classList.toggle('open');
+    }
+    function openQuickPaste() {
+      showTab('configs', document.querySelectorAll('.nav-tab')[1]);
+      pasteFromClipboard();
+    }
+    function toggleLang() {
+      lang = lang === 'en' ? 'fa' : 'en';
+      document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+      document.getElementById('appTitle').innerText = lang === 'fa' ? 'سندباد' : 'Sandbad';
+      document.getElementById('langBtn').innerText = lang === 'fa' ? 'فارسی' : 'English';
+    }
+    function showTab(name, btn) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
       document.getElementById('page-' + name).classList.add('active');
       if (btn) btn.classList.add('active');
     }
 
     async function refreshSub() {
       if (!invoke) return;
-      document.getElementById('statusText').innerText = 'در حال دریافت سرورها از Alibaba-Subs...';
+      document.getElementById('heroCount').innerText = 'Updating servers...';
       try {
-        const subServers = await invoke('fetch_alibaba_sub');
+        const subList = await invoke('fetch_sub');
         const customOnly = servers.filter(s => s.source === 'custom');
-        servers = [...customOnly, ...subServers];
+        servers = [...customOnly, ...subList];
         if (!selectedId && servers.length > 0) selectedId = servers[0].id;
-        populateFilters();
-        renderServers();
-        updateSelectedLabel();
-        document.getElementById('statusText').innerText = isConnected ? 'متصل' : 'آماده اتصال';
+        renderAll();
       } catch (e) {
-        document.getElementById('statusText').innerText = 'خطا در دریافت ساب: ' + e;
+        document.getElementById('heroCount').innerText = 'Error: ' + e;
       }
-      loadMeta();
     }
 
-    async function loadMeta() {
-      if (!invoke) return;
-      try {
-        const meta = await invoke('fetch_sub_meta');
-        document.getElementById('metaInfo').innerText =
-          `سرورهای زنده: ${meta.published_alive || '-'} | آخرین بروزرسانی: ${(meta.updated_utc || '').slice(0, 16).replace('T', ' ')} UTC`;
-      } catch (_) {}
-    }
+    function renderAll() {
+      const counts = {};
+      servers.forEach(s => { counts[s.country] = (counts[s.country] || 0) + 1; });
+      const pills = [`<button class="country-pill ${activeCountry === 'ALL' ? 'active' : ''}" onclick="setCountry('ALL')">All (${servers.length})</button>`];
+      Object.entries(counts).sort((a,b) => b[1] - a[1]).forEach(([c, n]) => {
+        const flag = servers.find(s => s.country === c)?.flag || '🌐';
+        pills.push(`<button class="country-pill ${activeCountry === c ? 'active' : ''}" onclick="setCountry('${c}')">${flag} ${c} (${n})</button>`);
+      });
+      document.getElementById('countryPills').innerHTML = pills.join('');
+      document.getElementById('heroCount').innerText = `${servers.length} servers available`;
 
-    function populateFilters() {
-      const countries = [...new Set(servers.map(s => s.country))];
-      const cf = document.getElementById('countryFilter');
-      cf.innerHTML = '<option value="ALL">همه کشورها</option>' +
-        countries.map(c => `<option value="${c}">${c}</option>`).join('');
+      const filtered = servers.filter(s => activeCountry === 'ALL' || s.country === activeCountry);
+      document.getElementById('subsList').innerHTML = filtered.map(renderCard).join('');
+      document.getElementById('customList').innerHTML = servers.filter(s => s.source === 'custom').map(renderCard).join('');
 
-      const opts = servers.map(s => `<option value="${s.uri}">${s.country} | ${s.name.slice(0, 35)}</option>`).join('');
+      const opts = servers.map(s => `<option value="${s.uri}">${s.flag} ${s.name.slice(0, 38)}</option>`).join('');
       document.getElementById('hop1Select').innerHTML = opts;
       document.getElementById('hop2Select').innerHTML = opts;
     }
 
-    function renderServers() {
-      const filter = document.getElementById('countryFilter').value;
-      const list = servers.filter(s => filter === 'ALL' || s.country === filter);
-      document.getElementById('serverCount').innerText = list.length + ' سرور';
-      const el = document.getElementById('serverList');
-      el.innerHTML = list.map(s => {
-        const p = pings[s.id];
-        const pingHtml = p === undefined ? '' : (p > 0 ? `<span class="ping-ok">${p} ms</span>` : `<span class="ping-bad">قطع</span>`);
-        return `
-          <div class="server-item ${s.id === selectedId ? 'selected' : ''}" onclick="selectServer('${s.id}')">
-            <div>
-              <span class="badge">${s.protocol}</span>
-              <span>${s.country} — ${s.name.slice(0, 40)}</span>
+    function renderCard(s) {
+      const p = pings[s.id];
+      const pingHtml = p === undefined ? '' : (p > 0 ? `<span class="ping-val">${p} ms</span>` : `<span class="ping-bad">Timeout</span>`);
+      const isSel = s.id === selectedId;
+      return `
+        <div class="server-card ${isSel ? 'selected' : ''}" onclick="selectAndConnect('${s.id}', false)">
+          <div>
+            <div class="srv-title">${s.flag} ${s.name.slice(0, 42)}</div>
+            <div class="srv-meta">
+              <span class="proto-tag">${s.protocol}</span>
+              ${pingHtml}
             </div>
-            <div>${pingHtml}</div>
-          </div>`;
-      }).join('');
+          </div>
+          <button class="connect-chip" onclick="event.stopPropagation(); selectAndConnect('${s.id}', true)">
+            ${isSel && isConnected ? 'Connected' : 'Connect'}
+          </button>
+        </div>`;
     }
 
-    function selectServer(id) {
+    function setCountry(c) { activeCountry = c; renderAll(); }
+
+    async function selectAndConnect(id, doConnect) {
       selectedId = id;
-      renderServers();
-      updateSelectedLabel();
-    }
-
-    function updateSelectedLabel() {
-      const s = servers.find(x => x.id === selectedId);
-      document.getElementById('selectedServerLabel').innerText = s ? `${s.country} | ${s.name}` : 'سروری انتخاب نشده است';
+      renderAll();
+      if (doConnect) {
+        if (isConnected) await disconnectNow();
+        await connectNow();
+      }
     }
 
     async function pasteFromClipboard() {
@@ -304,61 +461,65 @@
       servers = [...added, ...servers];
       if (added.length > 0) selectedId = added[0].id;
       document.getElementById('customInput').value = '';
-      populateFilters();
-      renderServers();
-      updateSelectedLabel();
+      renderAll();
     }
 
     async function testAllPings() {
       if (!invoke) return;
-      const batch = servers.slice(0, 30);
-      for (const s of batch) {
-        const ms = await invoke('ping_server', { host: s.host, port: s.port });
-        pings[s.id] = ms;
-        renderServers();
-      }
+      const batch = servers.slice(0, 35);
+      await Promise.all(batch.map(async s => {
+        pings[s.id] = await invoke('ping_server', { host: s.host, port: s.port });
+      }));
+      sortByPing();
+    }
+
+    function sortByPing() {
       servers.sort((a, b) => {
         const pa = pings[a.id] > 0 ? pings[a.id] : 99999;
         const pb = pings[b.id] > 0 ? pings[b.id] : 99999;
         return pa - pb;
       });
-      renderServers();
+      renderAll();
+    }
+
+    function removeDead() {
+      servers = servers.filter(s => pings[s.id] === undefined || pings[s.id] > 0);
+      renderAll();
     }
 
     async function smartConnect() {
+      document.getElementById('barStatus').innerText = 'Scanning fastest server...';
       await testAllPings();
       const best = servers.find(s => pings[s.id] > 0);
       if (best) {
         selectedId = best.id;
-        updateSelectedLabel();
-        if (!isConnected) await toggleConnect();
+        if (isConnected) await disconnectNow();
+        await connectNow();
+      } else {
+        document.getElementById('barStatus').innerText = 'No responsive server found';
       }
     }
 
-    async function toggleConnect() {
-      if (!invoke) return;
-      const btn = document.getElementById('powerBtn');
-      const status = document.getElementById('statusText');
-      if (isConnected) {
-        await invoke('disconnect_vpn');
-        isConnected = false;
-        connectedAt = null;
-        btn.classList.remove('connected');
-        btn.innerText = 'اتصال';
-        status.innerText = 'قطع شد';
-        return;
-      }
+    async function connectDoubleNow() {
+      document.getElementById('doubleEnabled').checked = true;
+      if (isConnected) await disconnectNow();
+      await connectNow();
+    }
 
+    async function toggleConnect() {
+      if (isConnected) await disconnectNow();
+      else await connectNow();
+    }
+
+    async function connectNow() {
+      if (!invoke) return;
       const doubleOn = document.getElementById('doubleEnabled').checked;
       const srv = servers.find(s => s.id === selectedId);
       const uri = doubleOn ? document.getElementById('hop1Select').value : srv?.uri;
       const doubleUri = doubleOn ? document.getElementById('hop2Select').value : null;
-      if (!uri) {
-        status.innerText = 'ابتدا یک سرور انتخاب کنید';
-        return;
-      }
+      if (!uri) return;
 
-      status.innerText = 'در حال اتصال...';
+      document.getElementById('barStatus').innerText = 'Connecting...';
       try {
         await invoke('connect_vpn', {
           options: {
@@ -369,23 +530,52 @@
           }
         });
         isConnected = true;
-        connectedAt = Date.now();
-        btn.classList.add('connected');
-        btn.innerText = 'متصل';
-        status.innerText = doubleOn ? 'متصل (دابل وی‌پی‌ان فعال)' : 'متصل به سندباد';
+        document.getElementById('heroDot').classList.add('on');
+        document.getElementById('barDot').classList.add('on');
+        document.getElementById('heroNodeName').innerText = srv ? `${srv.flag} ${srv.name}` : 'Connected';
+        document.getElementById('barStatus').innerText = doubleOn ? 'Connected (Double VPN)' : 'Connected. Ready.';
+        const btn = document.getElementById('powerBtn');
+        btn.classList.remove('off');
+        btn.innerText = '■';
+        renderAll();
       } catch (e) {
-        status.innerText = 'خطا: ' + e;
+        document.getElementById('barStatus').innerText = 'Error: ' + e;
       }
     }
 
+    async function disconnectNow() {
+      if (!invoke) return;
+      await invoke('disconnect_vpn');
+      isConnected = false;
+      document.getElementById('heroDot').classList.remove('on');
+      document.getElementById('barDot').classList.remove('on');
+      document.getElementById('heroNodeName').innerText = 'Not Connected';
+      document.getElementById('barStatus').innerText = 'Disconnected';
+      const btn = document.getElementById('powerBtn');
+      btn.classList.add('off');
+      btn.innerText = '▶';
+      renderAll();
+    }
+
+    async function runDiag() {
+      if (!invoke) return;
+      document.getElementById('diagBase').innerText = 'Testing...';
+      document.getElementById('diagTunnel').innerText = 'Testing...';
+      const res = await invoke('run_diagnostics');
+      document.getElementById('diagBase').innerHTML = res.base_ms > 0 ? `<span class="ping-val">Online • ${res.base_ms}ms</span>` : `<span class="ping-bad">Offline</span>`;
+      document.getElementById('diagTunnel').innerHTML = res.tunnel_ms > 0 ? `<span class="ping-val">Passing • ${res.tunnel_ms}ms</span>` : `<span class="ping-bad">Blocked / Failed</span>`;
+      document.getElementById('diagYt').innerHTML = res.youtube_ok ? `<span class="ping-val">OK</span>` : `<span class="ping-bad">Failed</span>`;
+      document.getElementById('diagTg').innerHTML = res.telegram_ok ? `<span class="ping-val">OK</span>` : `<span class="ping-bad">Failed</span>`;
+    }
+
+    async function copyLogs() {
+      try { await navigator.clipboard.writeText(document.getElementById('logBox').innerText); } catch (_) {}
+    }
+    async function clearLogs() {
+      if (invoke) await invoke('clear_logs');
+    }
+
     setInterval(async () => {
-      if (connectedAt) {
-        const sec = Math.floor((Date.now() - connectedAt) / 1000);
-        const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-        const s = String(sec % 60).padStart(2, '0');
-        document.getElementById('uptimeLabel').innerText = `مدت اتصال: ${h}:${m}:${s}`;
-      }
       if (invoke) {
         const logs = await invoke('get_logs');
         document.getElementById('logBox').innerHTML = logs.map(l => `<div>${l}</div>`).join('');
