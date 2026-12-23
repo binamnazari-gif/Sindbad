@@ -81,8 +81,8 @@
 
     html[dir="rtl"], html[dir="rtl"] body {
       font-family: var(--font-fa);
-      font-size: 15px;
-      line-height: 1.7;
+      font-size: 14.5px;
+      line-height: 1.65;
       letter-spacing: 0;
     }
 
@@ -90,6 +90,11 @@
 
     .mono {
       font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    html[dir="rtl"] .mono-fa {
+      font-family: var(--font-fa);
       font-variant-numeric: tabular-nums;
     }
 
@@ -106,7 +111,6 @@
 
     [dir="rtl"] .ico-dir { transform: scaleX(-1); }
 
-    /* Crisp inline SVG country flags */
     .flag-svg {
       width: 20px;
       height: 14px;
@@ -122,25 +126,35 @@
       width: 100vw;
     }
 
-    /* Sidebar */
+    /* Sidebar with fixed Brand + Connection Dock at top */
     .sidebar {
-      width: 248px;
+      width: 256px;
       flex-shrink: 0;
       background-color: var(--bg-sidebar);
       border-inline-end: 1px solid var(--hairline);
       display: flex;
       flex-direction: column;
       padding: 16px;
-      gap: 16px;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-inline-end: 2px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-inline: 8px;
-      height: 32px;
+      padding-inline: 6px;
+      height: 30px;
       flex-shrink: 0;
     }
 
@@ -171,6 +185,77 @@
       color: var(--text-muted);
     }
 
+    /* Connection Dock — pinned directly under Brand */
+    .conn-dock {
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .conn-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease);
+    }
+
+    .status-dot.live { background-color: var(--positive); }
+    .status-dot.busy { background-color: var(--accent); }
+    .status-dot.blocked { background-color: var(--negative); }
+
+    .conn-labels {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .conn-state {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conn-node {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-traffic {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding-top: 6px;
+      border-top: 1px solid var(--hairline);
+      gap: 8px;
+    }
+
+    .dock-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .nav-group {
       display: flex;
       flex-direction: column;
@@ -182,7 +267,7 @@
       font-weight: 400;
       color: var(--text-muted);
       padding-inline: 8px;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
 
     .nav-item {
@@ -193,7 +278,7 @@
       background: transparent;
       color: var(--text-secondary);
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 400;
       display: flex;
       align-items: center;
@@ -248,6 +333,15 @@
     .toggle-row:hover {
       background-color: var(--bg-card);
       color: var(--text-primary);
+    }
+
+    .toggle-hint {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      padding-inline: 8px;
+      margin-top: -2px;
+      margin-bottom: 6px;
     }
 
     .fixed-loc-box {
@@ -312,77 +406,6 @@
 
     .switch-ks:checked::after {
       background-color: var(--accent);
-    }
-
-    /* Connection Dock */
-    .conn-dock {
-      margin-top: auto;
-      background-color: var(--bg-card);
-      border: 1px solid var(--hairline);
-      border-radius: var(--r-lg);
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .conn-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: var(--text-muted);
-      flex-shrink: 0;
-      transition: background-color 160ms var(--ease);
-    }
-
-    .status-dot.live { background-color: var(--positive); }
-    .status-dot.busy { background-color: var(--accent); }
-    .status-dot.blocked { background-color: var(--negative); }
-
-    .conn-labels {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .conn-state {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .conn-node {
-      font-size: 12px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .dock-traffic {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-secondary);
-      padding-top: 6px;
-      border-top: 1px solid var(--hairline);
-    }
-
-    .dock-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
     }
 
     /* Buttons */
@@ -465,6 +488,34 @@
 
     .btn-accent:hover:not(:disabled) { background-color: #f0b84f; }
 
+    .btn-positive {
+      background-color: var(--positive);
+      color: #0f1411;
+    }
+
+    .btn-positive:hover:not(:disabled) { background-color: #5cd199; }
+
+    .btn-positive-outline {
+      background-color: var(--positive-soft);
+      border-color: rgba(76, 195, 138, 0.38);
+      color: var(--positive);
+    }
+
+    .btn-positive-outline:hover:not(:disabled) {
+      background-color: rgba(76, 195, 138, 0.22);
+    }
+
+    .btn-danger-outline {
+      background-color: var(--negative-soft);
+      border-color: rgba(229, 72, 77, 0.35);
+      color: var(--negative);
+      padding-inline: 8px;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: rgba(229, 72, 77, 0.22);
+    }
+
     .btn-sm {
       height: 32px;
       padding-inline: 12px;
@@ -518,7 +569,7 @@
       gap: 20px;
     }
 
-    /* Banners (Update & Kill Switch Alert) */
+    /* Banners */
     .alert-banner {
       display: none;
       background-color: var(--bg-card);
@@ -535,10 +586,10 @@
     .alert-banner.show { display: flex; }
     .alert-banner.danger { border-inline-start-color: var(--negative); }
 
-    .alert-copy { display: flex; flex-direction: column; gap: 4px; }
-    .alert-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
-    .alert-desc { font-size: 12px; color: var(--text-secondary); }
-    .alert-controls { display: flex; align-items: center; gap: 8px; }
+    .alert-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+    .alert-title { font-size: 13.5px; font-weight: 500; color: var(--text-primary); }
+    .alert-desc { font-size: 12px; color: var(--text-secondary); word-break: break-word; }
+    .alert-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
     /* Pages */
     .page { display: none; flex-direction: column; gap: 20px; }
@@ -654,7 +705,7 @@
     .server-table-head,
     .server-row {
       display: grid;
-      grid-template-columns: 76px minmax(0, 1fr) 84px 96px 104px;
+      grid-template-columns: 104px minmax(0, 1fr) 84px 104px 104px;
       align-items: center;
       gap: 12px;
       padding-inline: 16px;
@@ -712,6 +763,9 @@
       gap: 8px;
       font-size: 12px;
       color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .srv-name {
@@ -730,7 +784,7 @@
     .ping-bad { color: var(--negative); }
     .ping-none { color: var(--text-muted); }
 
-    .action-cell { display: flex; justify-content: flex-end; }
+    .action-cell { display: flex; justify-content: flex-end; gap: 6px; }
 
     /* Cards & Forms */
     .card {
@@ -743,7 +797,7 @@
       gap: 16px;
     }
 
-    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .card-title { margin: 0; font-size: 15px; font-weight: 500; color: var(--text-primary); }
     .card-sub { font-size: 13px; color: var(--text-secondary); }
 
@@ -762,7 +816,7 @@
     textarea {
       font-family: var(--font-mono);
       resize: vertical;
-      min-height: 88px;
+      min-height: 96px;
       direction: ltr;
       text-align: left;
     }
@@ -770,16 +824,130 @@
     select { height: 36px; padding-block: 0; }
     textarea:hover, select:hover { border-color: var(--hairline-strong); }
 
-    .chain-grid {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: end;
+    /* Double VPN Ali baba style */
+    .wg-exit-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
       gap: 12px;
     }
 
-    .field-group { display: flex; flex-direction: column; gap: 8px; }
-    .field-label { font-size: 12px; color: var(--text-secondary); }
-    .chain-arrow { height: 36px; display: flex; align-items: center; color: var(--text-muted); }
+    .wg-exit-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .wg-exit-kicker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .wg-exit-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .wg-pill {
+      padding: 4px 10px;
+      border-radius: var(--r-md);
+      border: 1px solid rgba(229, 169, 60, 0.45);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .wg-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .double-action-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 10px;
+    }
+
+    .pair-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pair-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    .pair-card:hover {
+      background-color: var(--bg-raised);
+    }
+
+    .pair-card.live {
+      border-color: var(--positive);
+      background-color: rgba(76, 195, 138, 0.06);
+    }
+
+    .pair-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .pair-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .pair-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pair-sub-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .pair-proto {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .pair-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
 
     .diag-grid {
       display: grid;
@@ -834,10 +1002,9 @@
     ::-webkit-scrollbar-thumb:hover { background: rgba(237, 237, 237, 0.22); }
 
     @media (max-width: 860px) {
-      .sidebar { width: 216px; }
+      .sidebar { width: 224px; }
       .telemetry-stats, .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .chain-grid { grid-template-columns: 1fr; }
-      .chain-arrow { display: none; }
+      .wg-btn-grid, .double-action-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -853,74 +1020,23 @@
               <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
             </svg>
           </div>
-          <span class="brand-name">Sandbad</span>
+          <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v2</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v3</bdi></span>
       </div>
 
-      <nav class="nav-group" aria-label="Primary">
-        <div class="nav-label" data-i18n="navWorkspace">Workspace</div>
-        <button class="nav-item active" data-tab="subs" onclick="showTab('subs', this)">
-          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-          <span data-i18n="tabSubs">Subscriptions</span>
-          <span class="nav-count mono" id="navSubsCount">0</span>
-        </button>
-        <button class="nav-item" data-tab="configs" onclick="showTab('configs', this)">
-          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 8h10"></path><path d="M7 12h6"></path><path d="M7 16h8"></path></svg>
-          <span data-i18n="tabConfigs">Configs</span>
-          <span class="nav-count mono" id="navCustomCount">0</span>
-        </button>
-        <button class="nav-item" data-tab="double" onclick="showTab('double', this)">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-          <span data-i18n="tabDouble">Double VPN</span>
-        </button>
-        <button class="nav-item" data-tab="monitor" onclick="showTab('monitor', this)">
-          <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-          <span data-i18n="tabMonitor">Diagnostics</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-settings">
-        <div class="nav-label" data-i18n="navSystem">System</div>
-        <div class="fixed-loc-box">
-          <label class="fixed-loc-label" for="fixedLocSelect" data-i18n="fixedLocation">Fixed location</label>
-          <select id="fixedLocSelect" class="fixed-loc-select" onchange="onFixedLocationChange()"></select>
-        </div>
-        <label class="toggle-row">
-          <span data-i18n="killSwitch">Kill switch</span>
-          <input type="checkbox" class="switch switch-ks" id="killSwitch" />
-        </label>
-        <label class="toggle-row">
-          <span data-i18n="tunLabel">TUN mode</span>
-          <input type="checkbox" class="switch" id="tunMode" checked />
-        </label>
-        <label class="toggle-row">
-          <span data-i18n="bypassLabel">Bypass Iran</span>
-          <input type="checkbox" class="switch" id="bypassIran" checked />
-        </label>
-        <button class="nav-item" onclick="toggleLang()">
-          <svg class="ico" viewBox="0 0 24 24"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>
-          <span id="langToggleLabel">Persian (فارسی)</span>
-        </button>
-        <button class="nav-item" id="sidebarUpdateBtn" onclick="checkUpdates(true)">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          <span data-i18n="checkUpdates">Check for updates</span>
-        </button>
-        <div class="update-status-text" id="drawerUpdateStatus"></div>
-      </div>
-
-      <!-- Connection Dock -->
+      <!-- Fixed Connection Dock directly under Sandbad -->
       <div class="conn-dock">
-        <div class="conn-meta clickable" onclick="jumpToConnectedServer()" title="Jump to active server">
+        <div class="conn-meta clickable" id="dockMetaLink" onclick="jumpToConnectedServer()">
           <span id="dockDot" class="status-dot"></span>
           <div class="conn-labels">
             <span class="conn-state" id="dockState">Disconnected</span>
             <span class="conn-node" id="dockNode"><bdi>No server selected</bdi></span>
           </div>
         </div>
-        <div class="dock-traffic mono">
-          <span id="dockDown"><bdi dir="ltr">DL 0 B/s</bdi></span>
-          <span id="dockUp"><bdi dir="ltr">UL 0 B/s</bdi></span>
+        <div class="dock-traffic mono mono-fa">
+          <span id="dockDown">DL 0 B/s</span>
+          <span id="dockUp">UL 0 B/s</span>
         </div>
         <div class="dock-actions">
           <button class="btn btn-primary" id="powerBtn" onclick="toggleConnect()">
@@ -931,6 +1047,62 @@
             <svg class="ico" viewBox="0 0 24 24" style="color:var(--accent);"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
             <span data-i18n="smartConnect">Smart connect</span>
           </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Navigation & Settings below -->
+      <div class="sidebar-scroll">
+        <nav class="nav-group" aria-label="Primary">
+          <div class="nav-label" data-i18n="navWorkspace">Workspace</div>
+          <button class="nav-item active" data-tab="subs" onclick="showTab('subs', this)">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            <span data-i18n="tabSubs">Subscriptions</span>
+            <span class="nav-count mono" id="navSubsCount">0</span>
+          </button>
+          <button class="nav-item" data-tab="configs" onclick="showTab('configs', this)">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 8h10"></path><path d="M7 12h6"></path><path d="M7 16h8"></path></svg>
+            <span data-i18n="tabConfigs">Configs</span>
+            <span class="nav-count mono" id="navCustomCount">0</span>
+          </button>
+          <button class="nav-item" data-tab="double" onclick="showTab('double', this)">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span data-i18n="tabDouble">Double VPN</span>
+            <span class="nav-count mono" id="navDoubleCount">0</span>
+          </button>
+          <button class="nav-item" data-tab="monitor" onclick="showTab('monitor', this)">
+            <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            <span data-i18n="tabMonitor">Diagnostics</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-settings">
+          <div class="nav-label" data-i18n="navSystem">System</div>
+          <div class="fixed-loc-box">
+            <label class="fixed-loc-label" for="fixedLocSelect" data-i18n="fixedLocation">Fixed location</label>
+            <select id="fixedLocSelect" class="fixed-loc-select" onchange="onFixedLocationChange()"></select>
+          </div>
+          <label class="toggle-row">
+            <span data-i18n="killSwitch">Kill switch</span>
+            <input type="checkbox" class="switch switch-ks" id="killSwitch" />
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="tunLabel">TUN mode</span>
+            <input type="checkbox" class="switch" id="tunMode" checked />
+          </label>
+          <div class="toggle-hint" data-i18n="tunHint">ON: All Windows apps &amp; games (needs Admin). OFF: Browsers only (System proxy).</div>
+          <label class="toggle-row">
+            <span data-i18n="bypassLabel">Bypass Iran</span>
+            <input type="checkbox" class="switch" id="bypassIran" checked />
+          </label>
+          <button class="nav-item" onclick="toggleLang()">
+            <svg class="ico" viewBox="0 0 24 24"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>
+            <span id="langToggleLabel">Persian</span>
+          </button>
+          <button class="nav-item" id="sidebarUpdateBtn" onclick="checkUpdates(true)">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span data-i18n="checkUpdates">Check for updates</span>
+          </button>
+          <div class="update-status-text" id="drawerUpdateStatus"></div>
         </div>
       </div>
     </aside>
@@ -965,11 +1137,25 @@
 
       <main class="scroll-area">
         <div class="container">
+          <!-- Connection Error Banner -->
+          <div id="errorBanner" class="alert-banner danger">
+            <div class="alert-copy">
+              <div class="alert-title" data-i18n="connErrorTitle">Connection failed</div>
+              <div class="alert-desc mono" id="errorBannerText"></div>
+            </div>
+            <div class="alert-controls">
+              <button class="btn btn-secondary btn-sm" onclick="openDiagnosticsTab()" data-i18n="openLogs">Open logs</button>
+              <button class="btn btn-ghost btn-sm" onclick="dismissErrorBanner()" aria-label="Dismiss">
+                <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+          </div>
+
           <!-- Kill Switch Alert Banner -->
           <div id="ksBanner" class="alert-banner danger">
             <div class="alert-copy">
               <div class="alert-title" data-i18n="ksAlertTitle">Kill switch active — internet blocked</div>
-              <div class="alert-desc" data-i18n="ksAlertDesc">The VPN tunnel dropped unexpectedly. Reconnect or disable Kill switch to restore direct access</div>
+              <div class="alert-desc" data-i18n="ksAlertDesc">The VPN tunnel dropped unexpectedly. Reconnect or restore direct internet access</div>
             </div>
             <div class="alert-controls">
               <button class="btn btn-primary btn-sm" onclick="connectNow()" data-i18n="reconnect">Reconnect</button>
@@ -1003,7 +1189,7 @@
                   </div>
                 </div>
                 <div class="route-line" id="routeLine1"></div>
-                <div class="route-endpoint clickable" onclick="jumpToConnectedServer()" title="Jump to active server">
+                <div class="route-endpoint clickable" id="heroNodeLink" onclick="jumpToConnectedServer()">
                   <span id="heroDot" class="status-dot"></span>
                   <div>
                     <div class="route-endpoint-label" data-i18n="activeNode">Active node</div>
@@ -1024,23 +1210,23 @@
               <div class="telemetry-stats">
                 <div class="t-stat">
                   <span class="t-stat-label" data-i18n="statDownload">Download</span>
-                  <span class="t-stat-val mono ping-ok" id="statDownSpeed"><bdi dir="ltr">0 B/s</bdi></span>
-                  <span class="t-stat-sub mono" id="statDownTotal"><bdi dir="ltr">Total 0 B</bdi></span>
+                  <span class="t-stat-val mono mono-fa ping-ok" id="statDownSpeed">0 B/s</span>
+                  <span class="t-stat-sub mono mono-fa" id="statDownTotal">Total 0 B</span>
                 </div>
                 <div class="t-stat">
                   <span class="t-stat-label" data-i18n="statUpload">Upload</span>
-                  <span class="t-stat-val mono" id="statUpSpeed"><bdi dir="ltr">0 B/s</bdi></span>
-                  <span class="t-stat-sub mono" id="statUpTotal"><bdi dir="ltr">Total 0 B</bdi></span>
+                  <span class="t-stat-val mono mono-fa" id="statUpSpeed">0 B/s</span>
+                  <span class="t-stat-sub mono mono-fa" id="statUpTotal">Total 0 B</span>
                 </div>
                 <div class="t-stat">
                   <span class="t-stat-label" data-i18n="statResponsive">Responsive nodes</span>
-                  <span class="t-stat-val mono" id="statAliveCount">—</span>
-                  <span class="t-stat-sub mono" id="statTotalSub">0 total</span>
+                  <span class="t-stat-val mono mono-fa" id="statAliveCount">—</span>
+                  <span class="t-stat-sub mono mono-fa" id="statTotalSub">0 total</span>
                 </div>
                 <div class="t-stat">
                   <span class="t-stat-label" data-i18n="statBestPing">Lowest delay</span>
-                  <span class="t-stat-val mono" id="statBestPing">—</span>
-                  <span class="t-stat-sub" id="statDelayMode">Real / TCP</span>
+                  <span class="t-stat-val mono mono-fa" id="statBestPing">—</span>
+                  <span class="t-stat-sub" id="statDelayMode" data-i18n="delayModeLabel">Real / TCP</span>
                 </div>
               </div>
             </div>
@@ -1093,50 +1279,69 @@
             </div>
           </section>
 
-          <!-- PAGE 3: DOUBLE VPN -->
+          <!-- PAGE 3: DOUBLE VPN (Ali baba WireGuard Fixed Exit + Accumulated V2Ray Pairs) -->
           <section id="page-double" class="page">
             <div class="card">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title" data-i18n="doubleTitle">Double VPN chain</h2>
-                  <div class="card-sub" data-i18n="doubleSub">Route traffic through an entry node before exiting via a second server</div>
+              <div class="wg-exit-head">
+                <div class="wg-exit-meta">
+                  <div class="wg-exit-kicker">
+                    <span id="wgStatusDot" class="status-dot"></span>
+                    <span data-i18n="fixedExitLabel">Fixed Exit</span>
+                  </div>
+                  <div class="wg-exit-name mono" id="wgExitName"><bdi>No WireGuard config loaded</bdi></div>
+                  <div class="card-sub" data-i18n="doubleShieldDesc">WireGuard acts as your outer fixed-IP shield while V2Ray hides underneath to bypass filtering</div>
                 </div>
-                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
-                  <span data-i18n="enableChain">Enable chain</span>
-                  <input type="checkbox" class="switch" id="doubleEnabled" />
-                </label>
+                <span class="wg-pill" data-i18n="wgBadge">WireGuard</span>
               </div>
 
-              <div class="chain-grid">
-                <div class="field-group">
-                  <label class="field-label" for="hop1Select" data-i18n="hop1Label">Entry node (Hop 1)</label>
-                  <select id="hop1Select"></select>
-                </div>
-                <div class="chain-arrow" aria-hidden="true">
-                  <svg class="ico ico-dir" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-                </div>
-                <div class="field-group">
-                  <label class="field-label" for="hop2Select" data-i18n="hop2Label">Exit node (Hop 2)</label>
-                  <select id="hop2Select"></select>
-                </div>
+              <input type="file" id="wgFileInput" accept=".conf,.txt" style="display:none;" onchange="onWgFileSelected(event)" />
+
+              <div class="wg-btn-grid">
+                <button class="btn btn-secondary" onclick="document.getElementById('wgFileInput').click()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                  <span data-i18n="wgFileBtn">.conf File</span>
+                </button>
+                <button class="btn btn-secondary" onclick="toggleWgPasteBox()">
+                  <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  <span data-i18n="wgPasteBtn">Paste</span>
+                </button>
+                <button class="btn btn-secondary" onclick="clearWgConfig()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path></svg>
+                  <span data-i18n="wgClearBtn">Clear</span>
+                </button>
               </div>
 
-              <div style="display:flex;gap:8px;justify-content:flex-end;">
-                <button class="btn btn-secondary" onclick="testRealDelays()">
-                  <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg>
-                  <span data-i18n="scanPairs">Test real delays</span>
-                </button>
-                <button class="btn btn-primary" onclick="connectDoubleNow()">
-                  <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                  <span data-i18n="connectChain">Connect chain</span>
-                </button>
+              <div id="wgPasteWrap" style="display:none;flex-direction:column;gap:10px;">
+                <textarea id="wgTextarea" placeholder="[Interface]&#10;PrivateKey = ...&#10;Address = 10.x.x.x/32&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = 1.2.3.4:51820"></textarea>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="card-sub" id="wgValidationMsg"></span>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn-ghost btn-sm" onclick="pasteWgClipboard()" data-i18n="pasteClipboard">Paste clipboard</button>
+                    <button class="btn btn-primary btn-sm" onclick="saveWgFromTextarea()" data-i18n="wgSaveBtn">Save WireGuard</button>
+                  </div>
+                </div>
               </div>
             </div>
+
+            <div class="double-action-row">
+              <button class="btn btn-accent" id="scanDoubleBtn" onclick="scanFreshDoublePairs()">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                <span id="scanDoubleLabel" data-i18n="scanFreshPairs">Scan Fresh Pairs</span>
+              </button>
+              <button class="btn btn-positive" id="nextDoubleBtn" onclick="connectNextDoublePair()">
+                <svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                <span id="nextDoubleLabel">Next (#1)</span>
+              </button>
+            </div>
+
+            <div id="doubleScanStatus" class="card-sub" style="display:none;"></div>
+
+            <div id="doublePairList" class="pair-list"></div>
           </section>
 
           <!-- PAGE 4: DIAGNOSTICS -->
           <section id="page-monitor" class="page">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
               <span class="card-sub" data-i18n="diagSub">Verify direct internet, local proxy port 10808, and endpoint reachability</span>
               <button class="btn btn-secondary btn-sm" onclick="runDiag()">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><polyline points="21 3 21 8 16 8"></polyline></svg>
@@ -1147,19 +1352,19 @@
             <div class="diag-grid">
               <div class="stat-card">
                 <span class="stat-label" data-i18n="diagBaseLabel">Base internet</span>
-                <span class="stat-value mono" id="diagBase">—</span>
+                <span class="stat-value mono mono-fa" id="diagBase">—</span>
               </div>
               <div class="stat-card">
                 <span class="stat-label" data-i18n="diagTunnelLabel">Tunnel 10808</span>
-                <span class="stat-value mono" id="diagTunnel">—</span>
+                <span class="stat-value mono mono-fa" id="diagTunnel">—</span>
               </div>
               <div class="stat-card">
-                <span class="stat-label">YouTube</span>
-                <span class="stat-value mono" id="diagYt">—</span>
+                <span class="stat-label" data-i18n="diagYtLabel">YouTube</span>
+                <span class="stat-value mono mono-fa" id="diagYt">—</span>
               </div>
               <div class="stat-card">
-                <span class="stat-label">Telegram</span>
-                <span class="stat-value mono" id="diagTg">—</span>
+                <span class="stat-label" data-i18n="diagTgLabel">Telegram</span>
+                <span class="stat-value mono mono-fa" id="diagTg">—</span>
               </div>
             </div>
 
@@ -1186,17 +1391,42 @@
     const invoke = window.__TAURI__?.core?.invoke;
     let servers = [];
     let pings = {};
-    let pingTypes = {}; // 'real' | 'tcp'
+    let pingTypes = {};
     let selectedId = null;
     let activeCountry = 'ALL';
     let fixedLocation = localStorage.getItem('sandbad_fixed_loc') || 'AUTO';
     let activeTab = 'subs';
     let isConnected = false;
+    let activeConnectionMode = 'single'; // 'single' | 'double'
+    let activeDoubleUri = null;
     let killSwitchTriggered = false;
-    let lang = 'en';
+    let lang = localStorage.getItem('sandbad_lang') || 'en';
     let pendingUpdate = null;
 
-    // Inline crisp SVG country flags (renders vividly on Windows where flag emojis fail)
+    // Double VPN WireGuard + accumulated pairs state
+    let wgConfText = localStorage.getItem('sandbad_wg_conf') || '';
+    let wgConfName = localStorage.getItem('sandbad_wg_name') || '';
+    let wgEndpointLabel = localStorage.getItem('sandbad_wg_endpoint') || '';
+    let doublePairs = [];
+    try {
+      doublePairs = JSON.parse(localStorage.getItem('sandbad_double_pairs') || '[]');
+      if (!Array.isArray(doublePairs)) doublePairs = [];
+    } catch (_) { doublePairs = []; }
+    let doubleNextIdx = 0;
+
+    const COUNTRY_NAMES = {
+      en: {
+        DE: 'DE', US: 'US', NL: 'NL', FR: 'FR', GB: 'GB', JP: 'JP', SG: 'SG',
+        KR: 'KR', HK: 'HK', CA: 'CA', AU: 'AU', IT: 'IT', SE: 'SE', PL: 'PL',
+        CH: 'CH', LT: 'LT', TR: 'TR', FI: 'FI', AE: 'AE', RU: 'RU', GL: 'GL'
+      },
+      fa: {
+        DE: 'آلمان', US: 'آمریکا', NL: 'هلند', FR: 'فرانسه', GB: 'انگلیس', JP: 'ژاپن', SG: 'سنگاپور',
+        KR: 'کره', HK: 'هنگ‌کنگ', CA: 'کانادا', AU: 'استرالیا', IT: 'ایتالیا', SE: 'سوئد', PL: 'لهستان',
+        CH: 'سوئیس', LT: 'لیتوانی', TR: 'ترکیه', FI: 'فنلاند', AE: 'امارات', RU: 'روسیه', GL: 'جهانی'
+      }
+    };
+
     const FLAG_SVGS = {
       DE: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="4.67" fill="#18181b"/><rect y="4.67" width="20" height="4.67" fill="#dc2626"/><rect y="9.33" width="20" height="4.67" fill="#facc15"/></svg>',
       US: '<svg class="flag-svg" viewBox="0 0 20 14"><rect width="20" height="14" fill="#b91c1c"/><rect y="2" width="20" height="2" fill="#f8fafc"/><rect y="6" width="20" height="2" fill="#f8fafc"/><rect y="10" width="20" height="2" fill="#f8fafc"/><rect width="9" height="8" fill="#1e3a8a"/></svg>',
@@ -1225,24 +1455,34 @@
       return FLAG_SVGS[code] || FLAG_SVGS.GL;
     }
 
+    function getCountryLabel(code) {
+      return (COUNTRY_NAMES[lang] && COUNTRY_NAMES[lang][code]) || code;
+    }
+
     function formatBytes(bytes) {
-      if (!bytes || bytes <= 0) return '0 B';
-      const units = ['B', 'KB', 'MB', 'GB'];
+      const units = lang === 'fa' ? ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت'] : ['B', 'KB', 'MB', 'GB'];
+      if (!bytes || bytes <= 0) return `0 ${units[0]}`;
       let i = 0;
       let val = bytes;
       while (val >= 1024 && i < units.length - 1) {
         val /= 1024;
         i++;
       }
-      return `${val >= 100 || i === 0 ? Math.round(val) : val.toFixed(1)} ${units[i]}`;
+      const num = val >= 100 || i === 0 ? Math.round(val) : val.toFixed(1);
+      return `${num} ${units[i]}`;
     }
 
     function formatSpeed(bps) {
-      return formatBytes(bps) + '/s';
+      return lang === 'fa' ? `${formatBytes(bps)}/ث` : `${formatBytes(bps)}/s`;
+    }
+
+    function formatMs(ms) {
+      return lang === 'fa' ? `${ms} م.ث` : `${ms} ms`;
     }
 
     const I18N = {
       en: {
+        brandName: 'Sandbad',
         navWorkspace: 'Workspace',
         navSystem: 'System',
         tabSubs: 'Subscriptions',
@@ -1253,8 +1493,9 @@
         autoAny: 'Auto (Any region)',
         killSwitch: 'Kill switch',
         tunLabel: 'TUN mode',
+        tunHint: 'ON: All Windows apps & games (needs Admin). OFF: Browsers only (System proxy).',
         bypassLabel: 'Bypass Iran',
-        langToggle: 'Persian (فارسی)',
+        langToggle: 'Persian',
         checkUpdates: 'Check for updates',
         smartConnect: 'Smart connect',
         connect: 'Connect',
@@ -1265,6 +1506,7 @@
         scanning: 'Testing real delay',
         notConnected: 'Not connected',
         noServer: 'No server selected',
+        jumpTip: 'Jump to active server',
         refresh: 'Refresh',
         realDelay: 'Real delay',
         tcpPing: 'TCP ping',
@@ -1275,11 +1517,16 @@
         routingMode: 'Routing',
         modeProxy: 'System proxy',
         modeTun: 'TUN interface',
-        modeDouble: 'Double chain',
+        modeDouble: 'Double VPN (WireGuard)',
         statDownload: 'Download',
         statUpload: 'Upload',
+        dlShort: 'DL',
+        ulShort: 'UL',
+        totalPrefix: 'Total',
+        totalSuffix: 'total',
         statResponsive: 'Responsive nodes',
         statBestPing: 'Lowest delay',
+        delayModeLabel: 'Real / TCP',
         colRegion: 'Region',
         colServer: 'Server',
         colProtocol: 'Protocol',
@@ -1293,17 +1540,25 @@
         importSub: 'Supports VLESS, Trojan, VMess, Hysteria2, Shadowsocks, and Base64',
         pasteClipboard: 'Paste clipboard',
         addConfigs: 'Add configs',
-        doubleTitle: 'Double VPN chain',
-        doubleSub: 'Route traffic through an entry node before exiting via a second server',
-        enableChain: 'Enable chain',
-        hop1Label: 'Entry node (Hop 1)',
-        hop2Label: 'Exit node (Hop 2)',
-        scanPairs: 'Test real delays',
-        connectChain: 'Connect chain',
+        fixedExitLabel: 'Fixed Exit',
+        wgBadge: 'WireGuard',
+        wgNoneLoaded: 'No WireGuard config loaded',
+        doubleShieldDesc: 'WireGuard acts as your outer fixed-IP shield while V2Ray hides underneath to bypass filtering',
+        wgFileBtn: '.conf File',
+        wgPasteBtn: 'Paste',
+        wgClearBtn: 'Clear',
+        wgSaveBtn: 'Save WireGuard',
+        wgNeedConfig: 'Load or paste a WireGuard config first',
+        scanFreshPairs: 'Scan Fresh Pairs',
+        scanningPairs: 'Scanning V2Ray + WireGuard pairs...',
+        nextPair: 'Next',
+        emptyPairs: 'No working Double VPN pairs yet. Add your WireGuard config above and click Scan Fresh Pairs.',
         diagSub: 'Verify direct internet, local proxy port 10808, and endpoint reachability',
         retest: 'Run test',
         diagBaseLabel: 'Base internet',
         diagTunnelLabel: 'Tunnel 10808',
+        diagYtLabel: 'YouTube',
+        diagTgLabel: 'Telegram',
         logcatTitle: 'Core logcat',
         copyLogs: 'Copy logs',
         clearLogs: 'Clear',
@@ -1317,12 +1572,16 @@
         updateNow: 'Update now',
         downloading: 'Downloading',
         retryUpdate: 'Retry',
+        connErrorTitle: 'Connection failed',
+        openLogs: 'Open logs',
         ksAlertTitle: 'Kill switch active — internet blocked',
         ksAlertDesc: 'The VPN tunnel dropped unexpectedly. Reconnect or restore direct internet access',
         reconnect: 'Reconnect',
-        restoreNet: 'Restore internet'
+        restoreNet: 'Restore internet',
+        noWorkingFound: 'No responsive server found. Try refreshing subscriptions.'
       },
       fa: {
+        brandName: 'سندباد',
         navWorkspace: 'فضای کار',
         navSystem: 'تنظیمات سیستم',
         tabSubs: 'اشتراک‌ها',
@@ -1332,9 +1591,10 @@
         fixedLocation: 'لوکیشن ثابت',
         autoAny: 'خودکار (همه کشورها)',
         killSwitch: 'کیل سوییچ',
-        tunLabel: 'حالت TUN',
+        tunLabel: 'حالت تانل کامل',
+        tunHint: 'روشن: کل ویندوز و همه برنامه‌ها و بازی‌ها (نیاز به دسترسی ادمین). خاموش: فقط مرورگرها (پروکسی سیستم).',
         bypassLabel: 'عبور مستقیم ایران',
-        langToggle: 'English',
+        langToggle: 'انگلیسی',
         checkUpdates: 'بررسی آپدیت',
         smartConnect: 'اتصال هوشمند',
         connect: 'اتصال',
@@ -1345,21 +1605,27 @@
         scanning: 'تست ریل دیلی',
         notConnected: 'متصل نیست',
         noServer: 'سروری انتخاب نشده',
+        jumpTip: 'پرش به سرور فعال',
         refresh: 'بروزرسانی',
         realDelay: 'ریل دیلی',
-        tcpPing: 'پینگ TCP',
+        tcpPing: 'پینگ سریع',
         sortPing: 'مرتب‌سازی',
         cleanDead: 'حذف خراب‌ها',
         localProxy: 'پروکسی محلی',
         activeNode: 'سرور فعال',
         routingMode: 'مسیر ترافیک',
         modeProxy: 'پروکسی سیستم',
-        modeTun: 'رابط TUN',
-        modeDouble: 'زنجیره دابل',
+        modeTun: 'تانل کامل ویندوز',
+        modeDouble: 'دابل وی‌پی‌ان (وایرگارد)',
         statDownload: 'دانلود',
         statUpload: 'آپلود',
+        dlShort: 'دانلود',
+        ulShort: 'آپلود',
+        totalPrefix: 'مجموع',
+        totalSuffix: 'کل',
         statResponsive: 'سرورهای پاسخگو',
         statBestPing: 'کمترین تاخیر',
+        delayModeLabel: 'ریل دیلی / پینگ',
         colRegion: 'منطقه',
         colServer: 'سرور',
         colProtocol: 'پروتکل',
@@ -1370,20 +1636,28 @@
         emptySubs: 'هنوز سروری از اشتراک بارگذاری نشده است',
         emptyCustom: 'هنوز کانفیگ دستی اضافه نشده است',
         importTitle: 'افزودن کانفیگ دستی',
-        importSub: 'پشتیبانی از VLESS، Trojan، VMess، Hysteria2، Shadowsocks و Base64',
+        importSub: 'پشتیبانی از وی‌لس، تروجان، وی‌مس، هیستریا، شدوساکس و متن کدگذاری‌شده',
         pasteClipboard: 'چسباندن از حافظه',
         addConfigs: 'افزودن کانفیگ',
-        doubleTitle: 'زنجیره دابل وی‌پی‌ان',
-        doubleSub: 'عبور ترافیک از سرور ورودی و خروج از طریق سرور دوم',
-        enableChain: 'فعال‌سازی زنجیره',
-        hop1Label: 'سرور ورودی (Hop 1)',
-        hop2Label: 'سرور خروجی (Hop 2)',
-        scanPairs: 'تست ریل دیلی',
-        connectChain: 'اتصال زنجیره‌ای',
-        diagSub: 'بررسی اینترنت پایه، پورت پروکسی محلی 10808 و دسترسی سرویس‌ها',
+        fixedExitLabel: 'خروجی ثابت',
+        wgBadge: 'وایرگارد',
+        wgNoneLoaded: 'هنوز کانفیگ وایرگارد اضافه نشده است',
+        doubleShieldDesc: 'وایرگارد سپر جلویی با آی‌پی ثابت شماست و وی‌توری پشت آن برای عبور از فیلترینگ پنهان می‌شود',
+        wgFileBtn: 'فایل کانفیگ',
+        wgPasteBtn: 'چسباندن',
+        wgClearBtn: 'پاک کردن',
+        wgSaveBtn: 'ذخیره وایرگارد',
+        wgNeedConfig: 'ابتدا فایل یا متن وایرگارد خود را اضافه و ذخیره کنید',
+        scanFreshPairs: 'اسکن جفت‌های جدید',
+        scanningPairs: 'در حال اسکن ترکیب وی‌توری و وایرگارد...',
+        nextPair: 'بعدی',
+        emptyPairs: 'هنوز جفت آماده دابل وی‌پی‌ان پیدا نشده است. بالا وایرگارد را اضافه کرده و اسکن جفت‌های جدید را بزنید.',
+        diagSub: 'بررسی اینترنت پایه، پورت پروکسی محلی ۱۰۸۰۸ و دسترسی سرویس‌ها',
         retest: 'اجرای تست',
         diagBaseLabel: 'اینترنت پایه',
-        diagTunnelLabel: 'تونل 10808',
+        diagTunnelLabel: 'تونل ۱۰۸۰۸',
+        diagYtLabel: 'یوتیوب',
+        diagTgLabel: 'تلگرام',
         logcatTitle: 'گزارش زنده هسته',
         copyLogs: 'کپی گزارش',
         clearLogs: 'پاک‌سازی',
@@ -1397,10 +1671,13 @@
         updateNow: 'نصب آپدیت',
         downloading: 'در حال دانلود',
         retryUpdate: 'تلاش مجدد',
+        connErrorTitle: 'خطا در برقراری اتصال',
+        openLogs: 'مشاهده گزارش',
         ksAlertTitle: 'کیل سوییچ فعال شد — اینترنت مسدود است',
         ksAlertDesc: 'تونل وی‌پی‌ان ناگهانی قطع شد؛ برای جلوگیری از نشت آی‌پی، دوباره وصل شو یا اینترنت را آزاد کن',
         reconnect: 'اتصال مجدد',
-        restoreNet: 'آزادسازی اینترنت'
+        restoreNet: 'آزادسازی اینترنت',
+        noWorkingFound: 'سرور پاسخگویی پیدا نشد. دکمه بروزرسانی اشتراک را بزنید.'
       }
     };
 
@@ -1417,10 +1694,26 @@
         .replace(/'/g, '&#39;');
     }
 
+    function showErrorBanner(msg) {
+      document.getElementById('errorBannerText').textContent = String(msg || '');
+      document.getElementById('errorBanner').classList.add('show');
+    }
+
+    function dismissErrorBanner() {
+      document.getElementById('errorBanner').classList.remove('show');
+    }
+
+    function openDiagnosticsTab() {
+      const btn = document.querySelector('.nav-item[data-tab="monitor"]');
+      showTab('monitor', btn);
+    }
+
     function applyTranslations() {
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
       document.getElementById('langToggleLabel').textContent = t('langToggle');
+      document.getElementById('dockMetaLink').title = t('jumpTip');
+      document.getElementById('heroNodeLink').title = t('jumpTip');
       document.querySelectorAll('[data-i18n]').forEach(el => {
         el.textContent = t(el.getAttribute('data-i18n'));
       });
@@ -1428,11 +1721,13 @@
       document.getElementById('pageTitle').textContent = t(titleKeyMap[activeTab] || 'tabSubs');
       updateConnectionVisuals();
       renderAll();
+      renderDoubleTab();
       if (pendingUpdate && pendingUpdate.has_update) renderUpdateBanner(pendingUpdate);
     }
 
     function toggleLang() {
       lang = lang === 'en' ? 'fa' : 'en';
+      localStorage.setItem('sandbad_lang', lang);
       applyTranslations();
     }
 
@@ -1463,12 +1758,11 @@
       const icon = document.getElementById('powerIcon');
       const ksBanner = document.getElementById('ksBanner');
       const srv = servers.find(s => s.id === selectedId);
-      const doubleOn = document.getElementById('doubleEnabled').checked;
       const tunOn = document.getElementById('tunMode').checked;
 
       ksBanner.classList.toggle('show', killSwitchTriggered);
 
-      document.getElementById('heroRoutingMode').textContent = doubleOn
+      document.getElementById('heroRoutingMode').textContent = activeConnectionMode === 'double'
         ? t('modeDouble')
         : (tunOn ? t('modeTun') : t('modeProxy'));
 
@@ -1487,7 +1781,12 @@
         r1.classList.add('active');
         r2.classList.add('active');
         document.getElementById('dockState').textContent = t('connected');
-        const nodeLabel = srv ? srv.name : t('connected');
+        const activePair = activeConnectionMode === 'double'
+          ? doublePairs.find(p => p.uri === activeDoubleUri)
+          : null;
+        const nodeLabel = activePair
+          ? `${activePair.name} → ${t('wgBadge')}`
+          : (srv ? srv.name : t('connected'));
         document.getElementById('dockNode').innerHTML = `<bdi>${escapeHtml(nodeLabel)}</bdi>`;
         document.getElementById('heroNodeName').innerHTML = `<bdi>${escapeHtml(nodeLabel)}</bdi>`;
         btn.classList.add('connected');
@@ -1508,7 +1807,7 @@
     }
 
     function formatShortVersion(ver) {
-      const parts = String(ver || '2.0.0').replace(/^v/i, '').split('.');
+      const parts = String(ver || '3.0.0').replace(/^v/i, '').split('.');
       if (parts.length === 3 && parts[1] === '0' && parts[2] === '0') {
         return 'v' + parts[0];
       }
@@ -1516,6 +1815,11 @@
     }
 
     function jumpToConnectedServer() {
+      if (activeConnectionMode === 'double' && activeDoubleUri) {
+        const tabBtn = document.querySelector('.nav-item[data-tab="double"]');
+        showTab('double', tabBtn);
+        return;
+      }
       if (!selectedId) return;
       const srv = servers.find(s => s.id === selectedId);
       if (!srv) return;
@@ -1556,7 +1860,7 @@
       const btnEl = document.getElementById('installUpdateBtn');
       if (lang === 'fa') {
         titleEl.innerHTML = `نسخه جدید <bdi dir="ltr" class="mono">${escapeHtml(formatShortVersion(info.latest_version))}</bdi> آماده نصب است`;
-        subEl.textContent = info.release_notes ? info.release_notes.slice(0, 140) : 'نسخه جدید سندباد از GitHub Releases دانلود و نصب می‌شود';
+        subEl.textContent = info.release_notes ? info.release_notes.slice(0, 140) : 'نسخه جدید سندباد از گیت‌هاب دانلود و نصب می‌شود';
       } else {
         titleEl.innerHTML = `Version <bdi dir="ltr" class="mono">${escapeHtml(formatShortVersion(info.latest_version))}</bdi> is available`;
         subEl.textContent = info.release_notes ? info.release_notes.slice(0, 140) : 'Downloads and runs the latest Sandbad installer from GitHub Releases';
@@ -1644,33 +1948,32 @@
 
       document.getElementById('navSubsCount').textContent = subServers.length;
       document.getElementById('navCustomCount').textContent = customServers.length;
-      document.getElementById('statTotalSub').textContent = `${servers.length} total`;
+      document.getElementById('navDoubleCount').textContent = doublePairs.length;
+      document.getElementById('statTotalSub').textContent = `${servers.length} ${t('totalSuffix')}`;
 
       const alivePings = Object.values(pings).filter(v => typeof v === 'number' && v > 0);
       document.getElementById('statAliveCount').textContent = alivePings.length > 0 ? alivePings.length : '—';
-      document.getElementById('statBestPing').innerHTML = alivePings.length > 0
-        ? `<bdi dir="ltr">${Math.min(...alivePings)} ms</bdi>`
+      document.getElementById('statBestPing').textContent = alivePings.length > 0
+        ? formatMs(Math.min(...alivePings))
         : '—';
 
       const counts = {};
       servers.forEach(s => { counts[s.country] = (counts[s.country] || 0) + 1; });
       const sortedCountries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
 
-      // Fixed Location dropdown options
       const locSelect = document.getElementById('fixedLocSelect');
       const locOpts = [`<option value="AUTO">${escapeHtml(t('autoAny'))}</option>`];
       sortedCountries.forEach(([c, n]) => {
-        locOpts.push(`<option value="${escapeHtml(c)}">${escapeHtml(c)} (${n})</option>`);
+        locOpts.push(`<option value="${escapeHtml(c)}">${escapeHtml(getCountryLabel(c))} (${n})</option>`);
       });
       locSelect.innerHTML = locOpts.join('');
       locSelect.value = sortedCountries.some(([c]) => c === fixedLocation) ? fixedLocation : 'AUTO';
 
-      // Country Filter Pills with crisp SVG flags
       const pills = [
         `<button class="filter-tab ${activeCountry === 'ALL' ? 'active' : ''}" onclick="setCountry('ALL')">${escapeHtml(t('allRegions'))} <span class="mono">${servers.length}</span></button>`
       ];
       sortedCountries.forEach(([c, n]) => {
-        pills.push(`<button class="filter-tab ${activeCountry === c ? 'active' : ''}" onclick="setCountry('${escapeHtml(c)}')">${getFlagSvg(c)} <span>${escapeHtml(c)}</span> <span class="mono">${n}</span></button>`);
+        pills.push(`<button class="filter-tab ${activeCountry === c ? 'active' : ''}" onclick="setCountry('${escapeHtml(c)}')">${getFlagSvg(c)} <span>${escapeHtml(getCountryLabel(c))}</span> <span class="mono">${n}</span></button>`);
       });
       document.getElementById('countryPills').innerHTML = pills.join('');
 
@@ -1682,16 +1985,6 @@
       document.getElementById('customList').innerHTML = customServers.length > 0
         ? customServers.map(renderRow).join('')
         : `<div class="empty-state">${escapeHtml(t('emptyCustom'))}</div>`;
-
-      const opts = servers.map(s => `<option value="${escapeHtml(s.uri)}">[${escapeHtml(s.country)}] ${escapeHtml(s.name.slice(0, 44))}</option>`).join('');
-      const h1 = document.getElementById('hop1Select');
-      const h2 = document.getElementById('hop2Select');
-      const prev1 = h1.value;
-      const prev2 = h2.value;
-      h1.innerHTML = opts;
-      h2.innerHTML = opts;
-      if (prev1) h1.value = prev1;
-      if (prev2) h2.value = prev2;
     }
 
     function renderRow(s) {
@@ -1701,21 +1994,21 @@
       if (typeof p === 'number') {
         if (p > 0) {
           const cls = p <= 650 ? 'ping-ok' : 'ping-warn';
-          const tag = pType === 'real' ? 'R ' : '';
-          pingHtml = `<span class="${cls}"><bdi dir="ltr">${tag}${p} ms</bdi></span>`;
+          const prefix = pType === 'real' ? (lang === 'fa' ? 'واقعی ' : 'R ') : '';
+          pingHtml = `<span class="${cls}">${escapeHtml(prefix + formatMs(p))}</span>`;
         } else {
           pingHtml = `<span class="ping-bad">${escapeHtml(t('timeout'))}</span>`;
         }
       }
-      const isSel = s.id === selectedId;
+      const isSel = s.id === selectedId && activeConnectionMode === 'single';
       const isLiveRow = isSel && isConnected;
       const cleanName = s.name.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').trim() || s.name;
       return `
         <div class="server-row ${isSel ? 'selected' : ''}" data-server-id="${escapeHtml(s.id)}" onclick="selectAndConnect('${escapeHtml(s.id)}', false)">
-          <div class="region-cell">${getFlagSvg(s.country)}<span class="mono">${escapeHtml(s.country)}</span></div>
+          <div class="region-cell">${getFlagSvg(s.country)}<span>${escapeHtml(getCountryLabel(s.country))}</span></div>
           <div class="srv-name" title="${escapeHtml(cleanName)}"><bdi>${escapeHtml(cleanName)}</bdi></div>
           <div class="proto-label mono">${escapeHtml(s.protocol)}</div>
-          <div class="ping-cell mono">${pingHtml}</div>
+          <div class="ping-cell mono mono-fa">${pingHtml}</div>
           <div class="action-cell">
             <button class="btn ${isLiveRow ? 'btn-primary connected' : 'btn-secondary'} btn-sm" onclick="event.stopPropagation(); selectAndConnect('${escapeHtml(s.id)}', true)">
               ${escapeHtml(isLiveRow ? t('connected') : t('connect'))}
@@ -1731,6 +2024,8 @@
 
     async function selectAndConnect(id, doConnect) {
       selectedId = id;
+      activeConnectionMode = 'single';
+      activeDoubleUri = null;
       renderAll();
       updateConnectionVisuals();
       if (doConnect) {
@@ -1786,7 +2081,6 @@
       btn.disabled = true;
       try {
         const pool = getCandidatePool();
-        // Fast TCP pre-filter first so we only spawn real sing-box probes for reachable ports
         const preBatch = pool.slice(0, 45);
         await Promise.all(preBatch.map(async s => {
           const tcp = await invoke('ping_server', { host: s.host, port: s.port });
@@ -1799,7 +2093,6 @@
           .sort((a, b) => pings[a.id] - pings[b.id])
           .slice(0, 12);
 
-        // Run real HTTP-through-tunnel sing-box probes in small batches of 4
         for (let i = 0; i < tcpAlive.length; i += 4) {
           const chunk = tcpAlive.slice(i, i + 4);
           await Promise.all(chunk.map(async s => {
@@ -1831,48 +2124,247 @@
     }
 
     async function smartConnect() {
+      dismissErrorBanner();
       const dockDot = document.getElementById('dockDot');
       dockDot.className = 'status-dot busy';
       document.getElementById('dockState').textContent = t('scanning');
       await testRealDelays();
       const pool = getCandidatePool();
-      const best = pool.find(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
-        || pool.find(s => pings[s.id] > 0);
-      if (best) {
-        selectedId = best.id;
-        if (isConnected) await disconnectNow();
-        await connectNow();
-      } else {
+      const candidates = [
+        ...pool.filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0),
+        ...pool.filter(s => pingTypes[s.id] !== 'real' && pings[s.id] > 0)
+      ].slice(0, 5);
+
+      if (candidates.length === 0) {
         updateConnectionVisuals();
+        showErrorBanner(t('noWorkingFound'));
+        return;
+      }
+
+      activeConnectionMode = 'single';
+      activeDoubleUri = null;
+      let lastErr = '';
+      for (const cand of candidates) {
+        selectedId = cand.id;
+        if (isConnected) await disconnectNow();
+        const ok = await connectNow(true);
+        if (ok) return;
+        lastErr = document.getElementById('errorBannerText').textContent;
+      }
+      if (lastErr) showErrorBanner(lastErr);
+    }
+
+    /* ================= DOUBLE VPN (WIREGUARD EXIT + V2RAY PAIRS) ================= */
+    function saveDoublePairsStorage() {
+      localStorage.setItem('sandbad_double_pairs', JSON.stringify(doublePairs));
+      document.getElementById('navDoubleCount').textContent = doublePairs.length;
+    }
+
+    function renderDoubleTab() {
+      const dot = document.getElementById('wgStatusDot');
+      const nameEl = document.getElementById('wgExitName');
+      if (wgConfText && wgEndpointLabel) {
+        dot.className = 'status-dot busy';
+        const display = wgConfName ? `${wgConfName} (${wgEndpointLabel})` : wgEndpointLabel;
+        nameEl.innerHTML = `<bdi dir="ltr">${escapeHtml(display)}</bdi>`;
+      } else {
+        dot.className = 'status-dot';
+        nameEl.innerHTML = `<bdi>${escapeHtml(t('wgNoneLoaded'))}</bdi>`;
+      }
+
+      const nextNum = doublePairs.length > 0 ? ((doubleNextIdx % doublePairs.length) + 1) : 1;
+      document.getElementById('nextDoubleLabel').textContent = `${t('nextPair')} (#${nextNum})`;
+      document.getElementById('nextDoubleBtn').disabled = doublePairs.length === 0 || !wgConfText;
+
+      const listEl = document.getElementById('doublePairList');
+      if (doublePairs.length === 0) {
+        listEl.innerHTML = `<div class="table-card"><div class="empty-state">${escapeHtml(t('emptyPairs'))}</div></div>`;
+        return;
+      }
+
+      listEl.innerHTML = doublePairs.map((p, idx) => {
+        const isLive = isConnected && activeConnectionMode === 'double' && activeDoubleUri === p.uri;
+        const cleanName = p.name.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').trim() || p.name;
+        return `
+          <div class="pair-card ${isLive ? 'live' : ''}">
+            <div class="pair-info">
+              <div class="pair-title-row">
+                ${isLive ? '<span class="status-dot live"></span>' : ''}
+                ${getFlagSvg(p.country)}
+                <span class="pair-name" title="${escapeHtml(cleanName)}"><bdi>${escapeHtml(cleanName)}</bdi></span>
+              </div>
+              <div class="pair-sub-row">
+                <span class="pair-proto mono">${escapeHtml(p.protocol)}</span>
+                <span class="mono mono-fa ping-ok">${escapeHtml(formatMs(p.delay))}</span>
+                <span>→ ${escapeHtml(t('wgBadge'))}</span>
+              </div>
+            </div>
+            <div class="pair-controls">
+              <button class="btn ${isLive ? 'btn-primary connected' : 'btn-positive-outline'} btn-sm" onclick="connectDoublePair(${idx})">
+                ${escapeHtml(isLive ? t('connected') : t('connect'))}
+              </button>
+              <button class="btn btn-danger-outline btn-sm" onclick="deleteDoublePair(${idx})" aria-label="Delete">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleWgPasteBox() {
+      const wrap = document.getElementById('wgPasteWrap');
+      const isHidden = wrap.style.display === 'none';
+      wrap.style.display = isHidden ? 'flex' : 'none';
+      if (isHidden) {
+        document.getElementById('wgTextarea').value = wgConfText || '';
+        document.getElementById('wgValidationMsg').textContent = '';
       }
     }
 
-    async function connectDoubleNow() {
-      document.getElementById('doubleEnabled').checked = true;
-      if (isConnected) await disconnectNow();
-      await connectNow();
+    async function pasteWgClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('wgTextarea').value = text;
+      } catch (_) {}
     }
 
-    async function toggleConnect() {
-      if (isConnected || killSwitchTriggered) await disconnectNow();
-      else await connectNow();
-    }
-
-    async function connectNow() {
+    async function validateAndStoreWg(text, fileName) {
       if (!invoke) return;
-      const doubleOn = document.getElementById('doubleEnabled').checked;
-      const srv = servers.find(s => s.id === selectedId);
-      const uri = doubleOn ? document.getElementById('hop1Select').value : srv?.uri;
-      const doubleUri = doubleOn ? document.getElementById('hop2Select').value : null;
-      if (!uri) return;
+      const summary = await invoke('validate_wireguard_conf', { conf: text });
+      const msgEl = document.getElementById('wgValidationMsg');
+      if (!summary.valid) {
+        msgEl.style.color = 'var(--negative)';
+        msgEl.textContent = summary.error;
+        showErrorBanner(summary.error);
+        return false;
+      }
+      wgConfText = text.trim();
+      wgConfName = fileName || (lang === 'fa' ? 'وایرگارد شخصی' : 'Custom WireGuard');
+      wgEndpointLabel = summary.endpoint;
+      localStorage.setItem('sandbad_wg_conf', wgConfText);
+      localStorage.setItem('sandbad_wg_name', wgConfName);
+      localStorage.setItem('sandbad_wg_endpoint', wgEndpointLabel);
+      document.getElementById('wgPasteWrap').style.display = 'none';
+      dismissErrorBanner();
+      renderDoubleTab();
+      return true;
+    }
+
+    async function onWgFileSelected(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const baseName = file.name.replace(/\.(conf|txt)$/i, '');
+      await validateAndStoreWg(text, baseName);
+      evt.target.value = '';
+    }
+
+    async function saveWgFromTextarea() {
+      const text = document.getElementById('wgTextarea').value.trim();
+      if (!text) return;
+      await validateAndStoreWg(text, '');
+    }
+
+    function clearWgConfig() {
+      wgConfText = '';
+      wgConfName = '';
+      wgEndpointLabel = '';
+      localStorage.removeItem('sandbad_wg_conf');
+      localStorage.removeItem('sandbad_wg_name');
+      localStorage.removeItem('sandbad_wg_endpoint');
+      renderDoubleTab();
+    }
+
+    async function scanFreshDoublePairs() {
+      if (!invoke) return;
+      if (!wgConfText) {
+        showErrorBanner(t('wgNeedConfig'));
+        toggleWgPasteBox();
+        return;
+      }
+      dismissErrorBanner();
+      const btn = document.getElementById('scanDoubleBtn');
+      const statusEl = document.getElementById('doubleScanStatus');
+      btn.disabled = true;
+      statusEl.style.display = 'block';
+      statusEl.textContent = t('scanningPairs');
+
+      try {
+        const pool = servers.slice(0, 60);
+        // Fast TCP pre-filter
+        const tcpMap = {};
+        await Promise.all(pool.map(async s => {
+          tcpMap[s.id] = await invoke('ping_server', { host: s.host, port: s.port });
+        }));
+
+        const aliveCandidates = pool
+          .filter(s => tcpMap[s.id] > 0)
+          .sort((a, b) => tcpMap[a.id] - tcpMap[b.id])
+          .slice(0, 14);
+
+        let foundCount = 0;
+        for (let i = 0; i < aliveCandidates.length; i += 3) {
+          const chunk = aliveCandidates.slice(i, i + 3);
+          await Promise.all(chunk.map(async s => {
+            const ms = await invoke('test_double_vpn_pair', {
+              uri: s.uri,
+              wireguardConf: wgConfText
+            });
+            if (ms > 0) {
+              foundCount++;
+              const existingIdx = doublePairs.findIndex(p => p.uri === s.uri);
+              const entry = {
+                uri: s.uri,
+                name: s.name,
+                protocol: s.protocol,
+                country: s.country,
+                delay: ms
+              };
+              if (existingIdx >= 0) {
+                doublePairs[existingIdx] = entry;
+              } else {
+                doublePairs.push(entry);
+              }
+            }
+          }));
+          doublePairs.sort((a, b) => a.delay - b.delay);
+          saveDoublePairsStorage();
+          renderDoubleTab();
+        }
+        statusEl.textContent = lang === 'fa'
+          ? `اسکن تمام شد — ${foundCount} جفت سالم پیدا شد (مجموع لیست: ${doublePairs.length})`
+          : `Scan finished — ${foundCount} working pairs found (list total: ${doublePairs.length})`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function connectDoublePair(idx) {
+      if (!invoke || !wgConfText) {
+        showErrorBanner(t('wgNeedConfig'));
+        return;
+      }
+      const pair = doublePairs[idx];
+      if (!pair) return;
+
+      if (isConnected && activeConnectionMode === 'double' && activeDoubleUri === pair.uri) {
+        await disconnectNow();
+        return;
+      }
+
+      dismissErrorBanner();
+      if (isConnected) await disconnectNow();
+      activeConnectionMode = 'double';
+      activeDoubleUri = pair.uri;
+      doubleNextIdx = (idx + 1) % Math.max(doublePairs.length, 1);
 
       document.getElementById('dockDot').className = 'status-dot busy';
       document.getElementById('dockState').textContent = t('connecting');
       try {
         await invoke('connect_vpn', {
           options: {
-            uri,
-            double_vpn_uri: doubleUri,
+            uri: pair.uri,
+            wireguard_conf: wgConfText,
             tun_mode: document.getElementById('tunMode').checked,
             bypass_iran: document.getElementById('bypassIran').checked,
             kill_switch: document.getElementById('killSwitch').checked
@@ -1882,10 +2374,74 @@
         killSwitchTriggered = false;
         updateConnectionVisuals();
         renderAll();
+        renderDoubleTab();
+      } catch (e) {
+        isConnected = false;
+        activeConnectionMode = 'single';
+        activeDoubleUri = null;
+        updateConnectionVisuals();
+        renderDoubleTab();
+        showErrorBanner(String(e));
+      }
+    }
+
+    async function connectNextDoublePair() {
+      if (doublePairs.length === 0) return;
+      const idx = doubleNextIdx % doublePairs.length;
+      await connectDoublePair(idx);
+    }
+
+    function deleteDoublePair(idx) {
+      doublePairs.splice(idx, 1);
+      if (doubleNextIdx >= doublePairs.length) doubleNextIdx = 0;
+      saveDoublePairsStorage();
+      renderDoubleTab();
+    }
+
+    /* ================= STANDARD CONNECT / DISCONNECT ================= */
+    async function toggleConnect() {
+      if (isConnected || killSwitchTriggered) {
+        await disconnectNow();
+      } else if (activeTab === 'double' && wgConfText && doublePairs.length > 0) {
+        await connectDoublePair(doubleNextIdx % doublePairs.length);
+      } else {
+        await connectNow();
+      }
+    }
+
+    async function connectNow(silentError) {
+      if (!invoke) return false;
+      const srv = servers.find(s => s.id === selectedId);
+      if (!srv) return false;
+
+      if (!silentError) dismissErrorBanner();
+      activeConnectionMode = 'single';
+      activeDoubleUri = null;
+
+      document.getElementById('dockDot').className = 'status-dot busy';
+      document.getElementById('dockState').textContent = t('connecting');
+      try {
+        await invoke('connect_vpn', {
+          options: {
+            uri: srv.uri,
+            tun_mode: document.getElementById('tunMode').checked,
+            bypass_iran: document.getElementById('bypassIran').checked,
+            kill_switch: document.getElementById('killSwitch').checked
+          }
+        });
+        isConnected = true;
+        killSwitchTriggered = false;
+        dismissErrorBanner();
+        updateConnectionVisuals();
+        renderAll();
+        renderDoubleTab();
+        return true;
       } catch (e) {
         isConnected = false;
         updateConnectionVisuals();
-        document.getElementById('dockNode').textContent = String(e);
+        document.getElementById('errorBannerText').textContent = String(e);
+        if (!silentError) showErrorBanner(String(e));
+        return false;
       }
     }
 
@@ -1894,8 +2450,10 @@
       await invoke('disconnect_vpn');
       isConnected = false;
       killSwitchTriggered = false;
+      activeDoubleUri = null;
       updateConnectionVisuals();
       renderAll();
+      renderDoubleTab();
     }
 
     async function runDiag() {
@@ -1906,10 +2464,10 @@
       document.getElementById('diagTg').textContent = '—';
       const res = await invoke('run_diagnostics');
       document.getElementById('diagBase').innerHTML = res.base_ms > 0
-        ? `<span class="ping-ok"><bdi dir="ltr">${res.base_ms} ms</bdi></span>`
+        ? `<span class="ping-ok">${escapeHtml(formatMs(res.base_ms))}</span>`
         : `<span class="ping-bad">${escapeHtml(t('offline'))}</span>`;
       document.getElementById('diagTunnel').innerHTML = res.tunnel_ms > 0
-        ? `<span class="ping-ok"><bdi dir="ltr">${res.tunnel_ms} ms</bdi></span>`
+        ? `<span class="ping-ok">${escapeHtml(formatMs(res.tunnel_ms))}</span>`
         : `<span class="ping-bad">${escapeHtml(t('failed'))}</span>`;
       document.getElementById('diagYt').innerHTML = res.youtube_ok
         ? `<span class="ping-ok">${escapeHtml(t('ok'))}</span>`
@@ -1928,7 +2486,6 @@
     }
 
     document.getElementById('tunMode').addEventListener('change', updateConnectionVisuals);
-    document.getElementById('doubleEnabled').addEventListener('change', updateConnectionVisuals);
 
     // Poll live traffic speed/totals & core status every 1s
     setInterval(async () => {
@@ -1937,18 +2494,19 @@
         const st = await invoke('get_traffic_stats');
         const dlSpd = formatSpeed(st.down_bps);
         const ulSpd = formatSpeed(st.up_bps);
-        document.getElementById('dockDown').innerHTML = `<bdi dir="ltr">DL ${dlSpd}</bdi>`;
-        document.getElementById('dockUp').innerHTML = `<bdi dir="ltr">UL ${ulSpd}</bdi>`;
-        document.getElementById('statDownSpeed').innerHTML = `<bdi dir="ltr">${dlSpd}</bdi>`;
-        document.getElementById('statUpSpeed').innerHTML = `<bdi dir="ltr">${ulSpd}</bdi>`;
-        document.getElementById('statDownTotal').innerHTML = `<bdi dir="ltr">Total ${formatBytes(st.total_down)}</bdi>`;
-        document.getElementById('statUpTotal').innerHTML = `<bdi dir="ltr">Total ${formatBytes(st.total_up)}</bdi>`;
+        document.getElementById('dockDown').textContent = `${t('dlShort')} ${dlSpd}`;
+        document.getElementById('dockUp').textContent = `${t('ulShort')} ${ulSpd}`;
+        document.getElementById('statDownSpeed').textContent = dlSpd;
+        document.getElementById('statUpSpeed').textContent = ulSpd;
+        document.getElementById('statDownTotal').textContent = `${t('totalPrefix')} ${formatBytes(st.total_down)}`;
+        document.getElementById('statUpTotal').textContent = `${t('totalPrefix')} ${formatBytes(st.total_up)}`;
 
         if (st.kill_switch_triggered !== killSwitchTriggered || st.connected !== isConnected) {
           isConnected = st.connected;
           killSwitchTriggered = st.kill_switch_triggered;
           updateConnectionVisuals();
           renderAll();
+          renderDoubleTab();
         }
       } catch (_) {}
     }, 1000);
