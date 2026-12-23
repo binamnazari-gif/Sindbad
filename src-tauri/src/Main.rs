@@ -111,9 +111,27 @@ fn pick_free_port(preferred: u16) -> u16 {
 }
 
 #[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
+
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+#[cfg(target_os = "windows")]
+#[link(name = "wininet")]
+extern "system" {
+    fn InternetSetOptionW(
+        h_internet: *mut std::ffi::c_void,
+        dw_option: u32,
+        lp_buffer: *mut std::ffi::c_void,
+        dw_buffer_length: u32,
+    ) -> i32;
+}
+
+#[cfg(target_os = "windows")]
 fn is_windows_admin() -> bool {
     Command::new("net")
         .arg("session")
+        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false)
@@ -139,6 +157,7 @@ fn set_windows_proxy(enable: bool, port: u16) {
             val,
             "/f",
         ])
+        .creation_flags(CREATE_NO_WINDOW)
         .output();
 
     if enable {
@@ -155,6 +174,7 @@ fn set_windows_proxy(enable: bool, port: u16) {
                 &proxy_addr,
                 "/f",
             ])
+            .creation_flags(CREATE_NO_WINDOW)
             .output();
         let _ = Command::new("reg")
             .args([
@@ -168,7 +188,14 @@ fn set_windows_proxy(enable: bool, port: u16) {
                 "localhost;127.*;10.*;192.168.*;*.ir;<local>",
                 "/f",
             ])
+            .creation_flags(CREATE_NO_WINDOW)
             .output();
+    }
+
+    // Immediately notify Chrome, Edge, and Windows WinINet so browsers route traffic without restart
+    unsafe {
+        InternetSetOptionW(std::ptr::null_mut(), 39, std::ptr::null_mut(), 0); // INTERNET_OPTION_SETTINGS_CHANGED
+        InternetSetOptionW(std::ptr::null_mut(), 37, std::ptr::null_mut(), 0); // INTERNET_OPTION_REFRESH
     }
 }
 
@@ -873,7 +900,7 @@ fn build_singbox_config(
             "servers": [
                 {
                     "tag": "dns-remote",
-                    "type": "udp",
+                    "type": "tcp",
                     "server": "1.1.1.1",
                     "server_port": 53,
                     "detour": final_tag
@@ -1640,6 +1667,33 @@ async fn connect_vpn(
     } else {
         append_log(&state.logs, "TUN interface active (Sandbad-TUN)".to_string());
     }
+
+    let logs_check = Arc::clone(&state.logs);
+    tauri::async_runtime::spawn(async move {
+        if let Ok(client) = build_http_client(true, final_port, 5) {
+            let t0 = Instant::now();
+            match client.get("https://www.gstatic.com/generate_204").send().await {
+                Ok(r) if r.status().is_success() || r.status().as_u16() == 204 => {
+                    append_log(
+                        &logs_check,
+                        format!("Tunnel verified OK ({} ms)", t0.elapsed().as_millis()),
+                    );
+                }
+                Ok(r) => {
+                    append_log(
+                        &logs_check,
+                        format!("Tunnel check returned HTTP {} — try another server", r.status()),
+                    );
+                }
+                Err(e) => {
+                    append_log(
+                        &logs_check,
+                        format!("Tunnel check failed ({}) — server may be blocked, try Smart Connect", e),
+                    );
+                }
+            }
+        }
+    });
 
     Ok(if effective_tun {
         "Connected (TUN)".to_string()
