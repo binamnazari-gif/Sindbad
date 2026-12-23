@@ -14,6 +14,7 @@ use tokio::net::TcpStream;
 use url::Url;
 
 const SUB_URL: &str = "https://raw.githubusercontent.com/binamnazari-gif/Alibaba-Subs/main/sub.txt";
+const GITHUB_RELEASES_API: &str = "https://api.github.com/repos/binamnazari-gif/Sindbad/releases/latest";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ServerConfig {
@@ -42,6 +43,17 @@ struct DiagnosticsResult {
     tunnel_ms: i64,
     youtube_ok: bool,
     telegram_ok: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct UpdateInfo {
+    current_version: String,
+    latest_version: String,
+    has_update: bool,
+    release_notes: String,
+    download_url: String,
+    asset_name: String,
+    release_url: String,
 }
 
 struct AppState {
@@ -111,6 +123,48 @@ fn append_log(logs_arc: &Arc<Mutex<Vec<String>>>, msg: String) {
             logs.drain(0..drain_count);
         }
     }
+}
+
+fn parse_ver(v: &str) -> Vec<u32> {
+    v.trim()
+        .trim_start_matches(['v', 'V'])
+        .split('-')
+        .next()
+        .unwrap_or("")
+        .split('.')
+        .map(|p| p.parse::<u32>().unwrap_or(0))
+        .collect()
+}
+
+fn is_newer_version(latest: &str, current: &str) -> bool {
+    let l = parse_ver(latest);
+    let c = parse_ver(current);
+    let max_len = l.len().max(c.len());
+    for i in 0..max_len {
+        let lv = *l.get(i).unwrap_or(&0);
+        let cv = *c.get(i).unwrap_or(&0);
+        if lv > cv {
+            return true;
+        }
+        if lv < cv {
+            return false;
+        }
+    }
+    false
+}
+
+fn build_http_client(use_proxy: bool, timeout_secs: u64) -> Result<reqwest::Client, String> {
+    let mut builder = reqwest::Client::builder()
+        .user_agent("Sandbad-Desktop-Updater")
+        .timeout(Duration::from_secs(timeout_secs));
+    if use_proxy {
+        let proxy = reqwest::Proxy::all("http://127.0.0.1:10808")
+            .map_err(|e| format!("Proxy config error: {}", e))?;
+        builder = builder.proxy(proxy);
+    } else {
+        builder = builder.no_proxy();
+    }
+    builder.build().map_err(|e| format!("HTTP client error: {}", e))
 }
 
 fn detect_country(name: &str) -> (String, String) {
@@ -275,6 +329,185 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
     }
 
     Ok(out)
+}
+
+#[tauri::command]
+fn get_app_version(app: tauri::AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+#[tauri::command]
+async fn check_for_updates(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
+    let current_version = app.package_info().version.to_string();
+
+    let direct_client = build_http_client(false, 8)?;
+    let resp = match direct_client.get(GITHUB_RELEASES_API).send().await {
+        Ok(r) => r,
+        Err(_) => {
+            let proxy_client = build_http_client(true, 10)?;
+            proxy_client
+                .get(GITHUB_RELEASES_API)
+                .send()
+                .await
+                .map_err(|e| format!("Update check failed: {}", e))?
+        }
+    };
+
+    if resp.status().as_u16() == 404 {
+        return Ok(UpdateInfo {
+            current_version: current_version.clone(),
+            latest_version: current_version,
+            has_update: false,
+            release_notes: String::new(),
+            download_url: String::new(),
+            asset_name: String::new(),
+            release_url: "https://github.com/binamnazari-gif/Sindbad/releases".to_string(),
+        });
+    }
+
+    if !resp.status().is_success() {
+        return Err(format!("GitHub API HTTP {}", resp.status()));
+    }
+
+    let json: Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("Invalid release JSON: {}", e))?;
+
+    let raw_tag = json["tag_name"].as_str().unwrap_or(&current_version);
+    let latest_version = raw_tag.trim_start_matches(['v', 'V']).to_string();
+    let release_notes = json["body"].as_str().unwrap_or("").trim().to_string();
+    let release_url = json["html_url"]
+        .as_str()
+        .unwrap_or("https://github.com/binamnazari-gif/Sindbad/releases")
+        .to_string();
+
+    let mut download_url = String::new();
+    let mut asset_name = String::new();
+
+    if let Some(assets) = json["assets"].as_array() {
+        // Prefer NSIS setup .exe first, then any .exe asset
+        let chosen = assets
+            .iter()
+            .find(|a| {
+                let n = a["name"].as_str().unwrap_or("").to_lowercase();
+                n.ends_with(".exe") && (n.contains("setup") || n.contains("sandbad"))
+            })
+            .or_else(|| {
+                assets.iter().find(|a| {
+                    a["name"]
+                        .as_str()
+                        .unwrap_or("")
+                        .to_lowercase()
+                        .ends_with(".exe")
+                })
+            });
+
+        if let Some(asset) = chosen {
+            download_url = asset["browser_download_url"]
+                .as_str()
+                .unwrap_or("")
+                .to_string();
+            asset_name = asset["name"]
+                .as_str()
+                .unwrap_or("Sandbad-Setup.exe")
+                .to_string();
+        }
+    }
+
+    let has_update = is_newer_version(&latest_version, &current_version) && !download_url.is_empty();
+
+    Ok(UpdateInfo {
+        current_version,
+        latest_version,
+        has_update,
+        release_notes,
+        download_url,
+        asset_name,
+        release_url,
+    })
+}
+
+#[tauri::command]
+async fn download_and_install_update(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    download_url: String,
+    asset_name: String,
+) -> Result<String, String> {
+    let allowed = download_url.starts_with("https://github.com/binamnazari-gif/Sindbad/")
+        || download_url.starts_with("https://objects.githubusercontent.com/")
+        || download_url.starts_with("https://release-assets.githubusercontent.com/");
+    if !allowed {
+        return Err("Blocked untrusted update URL".to_string());
+    }
+
+    let safe_name = asset_name
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        .collect::<String>();
+    let filename = if safe_name.to_lowercase().ends_with(".exe") {
+        safe_name
+    } else {
+        "Sandbad-Update-Setup.exe".to_string()
+    };
+
+    append_log(&state.logs, format!("⬇ Downloading update: {}", filename));
+
+    let direct_client = build_http_client(false, 120)?;
+    let resp = match direct_client.get(&download_url).send().await {
+        Ok(r) if r.status().is_success() => r,
+        _ => {
+            let proxy_client = build_http_client(true, 120)?;
+            let r = proxy_client
+                .get(&download_url)
+                .send()
+                .await
+                .map_err(|e| format!("Download failed: {}", e))?;
+            if !r.status().is_success() {
+                return Err(format!("Download HTTP {}", r.status()));
+            }
+            r
+        }
+    };
+
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|e| format!("Download read error: {}", e))?;
+
+    if bytes.len() < 100_000 {
+        return Err("Downloaded installer is unexpectedly small or corrupted".to_string());
+    }
+
+    let installer_path = std::env::temp_dir().join(&filename);
+    std::fs::write(&installer_path, &bytes)
+        .map_err(|e| format!("Failed to save installer: {}", e))?;
+
+    // Cleanly disconnect VPN & clear Windows System Proxy before launching NSIS installer
+    set_windows_proxy(false);
+    if let Ok(mut guard) = state.child.lock() {
+        if let Some(child) = guard.take() {
+            let _ = child.kill();
+        }
+    }
+
+    append_log(
+        &state.logs,
+        format!("🚀 Launching installer: {}", installer_path.display()),
+    );
+
+    Command::new(&installer_path)
+        .spawn()
+        .map_err(|e| format!("Failed to start installer: {}", e))?;
+
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(450)).await;
+        app_handle.exit(0);
+    });
+
+    Ok("Installer launched".to_string())
 }
 
 #[tauri::command]
@@ -464,7 +697,7 @@ async fn connect_vpn(
                 }
                 CommandEvent::Terminated(payload) => {
                     set_windows_proxy(false);
-                    append_log(&logs_clone, format!("⚠️ Core exited (code: {:?})", payload.code));
+                    append_log(&logs_clone, format!("⚠ Core exited (code: {:?})", payload.code));
                     break;
                 }
                 _ => {}
@@ -526,6 +759,9 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            get_app_version,
+            check_for_updates,
+            download_and_install_update,
             fetch_sub,
             parse_custom_configs,
             ping_server,
