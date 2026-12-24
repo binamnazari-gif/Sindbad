@@ -1436,7 +1436,7 @@
           </div>
           <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.2.0</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.2.1</bdi></span>
       </div>
 
       <!-- Fixed Connection Dock directly under Sandbad -->
@@ -2301,7 +2301,7 @@
     }
 
     function formatShortVersion(ver) {
-      const clean = String(ver || '7.2.0').replace(/^v/i, '').trim();
+      const clean = String(ver || '7.2.1').replace(/^v/i, '').trim();
       const parts = clean.split('.');
       while (parts.length < 3) parts.push('0');
       return 'v' + parts.slice(0, 3).join('.');
@@ -3272,7 +3272,7 @@
         stopDoubleScanIfRunning(false);
         return;
       }
-      if (!wgConfText || !wgValidInfo || !wgValidInfo.valid) {
+      if (!wgConfText) {
         showErrorBanner(t('wgNeedConfig'));
         toggleWgPasteBox();
         return;
