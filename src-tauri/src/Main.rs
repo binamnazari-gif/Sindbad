@@ -44,6 +44,8 @@ struct ConnectOptions {
     bypass_iran: bool,
     #[serde(default)]
     kill_switch: bool,
+    #[serde(default)]
+    block_ads: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -52,6 +54,8 @@ struct DiagnosticsResult {
     tunnel_ms: i64,
     youtube_ok: bool,
     telegram_ok: bool,
+    exit_ip: String,
+    exit_country: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -380,34 +384,38 @@ fn build_ws_transport(raw_path: &str, ws_host: &str) -> Value {
 
 fn detect_country(name: &str) -> (String, String) {
     let upper = name.to_uppercase();
-    for (flag, code, kw) in [
-        ("🇩🇪", "DE", "GERMANY"),
-        ("🇺🇸", "US", "UNITED STATES"),
-        ("🇳🇱", "NL", "NETHERLANDS"),
-        ("🇫🇷", "FR", "FRANCE"),
-        ("🇬🇧", "GB", "UNITED KINGDOM"),
-        ("🇯🇵", "JP", "JAPAN"),
-        ("🇸🇬", "SG", "SINGAPORE"),
-        ("🇰🇷", "KR", "KOREA"),
-        ("🇭🇰", "HK", "HONG KONG"),
-        ("🇨🇦", "CA", "CANADA"),
-        ("🇦🇺", "AU", "AUSTRALIA"),
-        ("🇮🇹", "IT", "ITALY"),
-        ("🇸🇪", "SE", "SWEDEN"),
-        ("🇵🇱", "PL", "POLAND"),
-        ("🇨🇭", "CH", "SWITZERLAND"),
-        ("🇱🇹", "LT", "LITHUANIA"),
-        ("🇹🇷", "TR", "TURKEY"),
-        ("🇫🇮", "FI", "FINLAND"),
-        ("🇦🇪", "AE", "EMIRATES"),
-        ("🇷🇺", "RU", "RUSSIA"),
-    ] {
+    let tokens: Vec<&str> = upper
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    let table: &[(&str, &str, &[&str], &[&str])] = &[
+        ("🇺🇸", "US", &["US", "USA"], &["UNITED STATES", "AMERICA", "NEW YORK", "LOS ANGELES", "DALLAS", "MIAMI", "CHICAGO", "SEATTLE", "SAN JOSE", "ASHBURN", "ATLANTA", "PHOENIX", "SILICON", "VIRGINIA", "CALIFORNIA", "TEXAS", "آمریکا", "امریکا"]),
+        ("🇩🇪", "DE", &["DE", "GER"], &["GERMANY", "FRANKFURT", "BERLIN", "MUNICH", "NUREMBERG", "FALKENSTEIN", "آلمان"]),
+        ("🇳🇱", "NL", &["NL", "NLD"], &["NETHERLANDS", "AMSTERDAM", "HOLLAND", "هلند"]),
+        ("🇬🇧", "GB", &["GB", "UK"], &["UNITED KINGDOM", "BRITAIN", "LONDON", "MANCHESTER", "انگلیس", "لندن"]),
+        ("🇫🇷", "FR", &["FR", "FRA"], &["FRANCE", "PARIS", "MARSEILLE", "فرانسه"]),
+        ("🇨🇦", "CA", &["CA", "CAN"], &["CANADA", "TORONTO", "MONTREAL", "VANCOUVER", "کانادا"]),
+        ("🇯🇵", "JP", &["JP", "JPN"], &["JAPAN", "TOKYO", "OSAKA", "ژاپن"]),
+        ("🇸🇬", "SG", &["SG", "SGP"], &["SINGAPORE", "سنگاپور"]),
+        ("🇰🇷", "KR", &["KR", "KOR"], &["KOREA", "SEOUL", "کره"]),
+        ("🇭🇰", "HK", &["HK", "HKG"], &["HONG KONG", "HONGKONG", "هنگ کنگ"]),
+        ("🇦🇺", "AU", &["AU", "AUS"], &["AUSTRALIA", "SYDNEY", "MELBOURNE", "استرالیا"]),
+        ("🇹🇷", "TR", &["TR", "TUR"], &["TURKEY", "TURKIYE", "ISTANBUL", "ANKARA", "ترکیه"]),
+        ("🇫🇮", "FI", &["FI", "FIN"], &["FINLAND", "HELSINKI", "فنلاند"]),
+        ("🇸🇪", "SE", &["SE", "SWE"], &["SWEDEN", "STOCKHOLM", "سوئد"]),
+        ("🇨🇭", "CH", &["CH", "CHE"], &["SWITZERLAND", "ZURICH", "GENEVA", "سوئیس"]),
+        ("🇵🇱", "PL", &["PL", "POL"], &["POLAND", "WARSAW", "لهستان"]),
+        ("🇮🇹", "IT", &["IT", "ITA"], &["ITALY", "MILAN", "ROME", "ایتالیا"]),
+        ("🇱🇹", "LT", &["LT", "LTU"], &["LITHUANIA", "VILNIUS", "لیتوانی"]),
+        ("🇦🇪", "AE", &["AE", "UAE"], &["EMIRATES", "DUBAI", "امارات", "دبی"]),
+        ("🇷🇺", "RU", &["RU", "RUS"], &["RUSSIA", "MOSCOW", "روسیه"]),
+    ];
+
+    for (flag, code, code_tokens, keywords) in table {
         if name.contains(flag)
-            || upper.contains(kw)
-            || upper.contains(&format!("{}-", code))
-            || upper.contains(&format!("[{}]", code))
-            || upper.starts_with(&format!("{} ", code))
-            || upper.starts_with(&format!("{}_", code))
+            || code_tokens.iter().any(|ct| tokens.iter().any(|t| t == ct))
+            || keywords.iter().any(|kw| upper.contains(kw) || name.contains(kw))
         {
             return (flag.to_string(), code.to_string());
         }
@@ -749,7 +757,74 @@ fn parse_wireguard_conf(conf: &str, tag: &str, detour: Option<&str>) -> Result<(
     let mut reserved_bytes: Vec<u8> = Vec::new();
     let mut mtu: u32 = 1280;
 
-    for raw_line in conf.lines() {
+    let trimmed_conf = conf.trim();
+    if let Some(first_wg_line) = trimmed_conf
+        .lines()
+        .map(|l| l.trim())
+        .find(|l| l.to_lowercase().starts_with("wireguard://") || l.to_lowercase().starts_with("wg://"))
+    {
+        let normalized = if first_wg_line.to_lowercase().starts_with("wg://") {
+            format!("wireguard://{}", &first_wg_line[5..])
+        } else {
+            first_wg_line.to_string()
+        };
+        let u = url::Url::parse(&normalized).map_err(|_| "Invalid wireguard:// URI".to_string())?;
+        private_key = percent_decode_str(u.username()).trim().to_string();
+        if let Some(h) = u.host_str() {
+            let p = u.port().unwrap_or(51820);
+            endpoint_raw = if h.contains(':') && !h.starts_with('[') {
+                format!("[{}]:{}", h, p)
+            } else {
+                format!("{}:{}", h, p)
+            };
+        }
+        for (k_raw, v_raw) in u.query_pairs() {
+            let k = k_raw.to_lowercase();
+            let v = v_raw.trim();
+            match k.as_str() {
+                "publickey" | "pbk" | "peerpublickey" => public_key = v.to_string(),
+                "presharedkey" | "psk" => preshared_key = v.to_string(),
+                "privatekey" | "secretkey" if private_key.is_empty() => private_key = v.to_string(),
+                "address" | "ip" => {
+                    for part in v.split(',') {
+                        let p = part.trim();
+                        if !p.is_empty() {
+                            if p.contains('/') {
+                                addresses.push(p.to_string());
+                            } else if p.contains(':') {
+                                addresses.push(format!("{}/128", p));
+                            } else {
+                                addresses.push(format!("{}/32", p));
+                            }
+                        }
+                    }
+                }
+                "mtu" => {
+                    if let Ok(m) = v.parse::<u32>() {
+                        mtu = m.clamp(1200, 1280);
+                    }
+                }
+                "reserved" => {
+                    let nums: Vec<u8> = v
+                        .split(',')
+                        .filter_map(|s| s.trim().parse::<u8>().ok())
+                        .collect();
+                    if nums.len() == 3 {
+                        reserved_bytes = nums;
+                    } else if let Ok(dec) = decode_b64_loose(v) {
+                        if dec.len() == 3 {
+                            reserved_bytes = dec;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        if addresses.is_empty() {
+            addresses.push("172.16.0.2/32".to_string());
+        }
+    } else {
+    for raw_line in trimmed_conf.lines() {
         let line = raw_line
             .split('#')
             .next()
@@ -812,6 +887,8 @@ fn parse_wireguard_conf(conf: &str, tag: &str, detour: Option<&str>) -> Result<(
                 _ => {}
             }
         }
+    }
+
     }
 
     if private_key.is_empty() {
@@ -886,6 +963,7 @@ fn build_singbox_config(
     clash_port: Option<u16>,
     enable_tun: bool,
     bypass_iran: bool,
+    block_ads: bool,
 ) -> Value {
     let mut inbounds = vec![json!({
         "type": "mixed",
@@ -919,6 +997,30 @@ fn build_singbox_config(
     if enable_tun {
         route_rules.push(json!({ "protocol": "dns", "action": "hijack-dns" }));
         route_rules.push(json!({ "ip_is_private": true, "outbound": "direct" }));
+    }
+    if block_ads {
+        route_rules.push(json!({
+            "domain_suffix": [
+                "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
+                "pagead2.googlesyndication.com", "google-analytics.com", "adnxs.com", "adsrvr.org",
+                "criteo.com", "criteo.net", "outbrain.com", "taboola.com", "mgid.com", "revcontent.com",
+                "pubmatic.com", "rubiconproject.com", "openx.net", "casalemedia.com", "amazon-adsystem.com",
+                "moatads.com", "scorecardresearch.com", "quantserve.com", "unityads.unity3d.com",
+                "applovin.com", "vungle.com", "ironsrc.com", "adjust.com", "appsflyer.com", "branch.io",
+                "exoclick.com", "exosrv.com", "realsrv.com", "juicyads.com", "trafficjunky.net",
+                "trafficjunky.com", "trafficfactory.biz", "trafficstars.com", "tsyndicate.com",
+                "tsyndicate.net", "popads.net", "popcash.net", "propellerads.com", "propellerclick.com",
+                "adsterra.com", "highperformancegate.com", "effectivegatecpm.com", "hilltopads.net",
+                "hilltopads.com", "clickadu.com", "adspyglass.com", "a-ads.com", "plugrush.com",
+                "ero-advertising.com", "mndsrv.com", "adtng.com", "pemsrv.com", "betteradsystem.com",
+                "onclkds.com", "onclickalgo.com", "pushame.com", "monetag.com", "galaksion.com",
+                "richads.com", "zeropark.com", "exdynsrv.com", "stripchat.com", "bongacams.com",
+                "livejasmin.com", "chaturbate.com", "cam4.com", "janitorprecisiontrio.com", "track.linkly.is",
+                "yektanet.com", "tapsell.ir", "sabavision.com", "kaprila.com", "mediaad.org",
+                "dezh.ir", "adtrace.io"
+            ],
+            "action": "reject"
+        }));
     }
     if bypass_iran {
         route_rules.push(json!({ "domain_suffix": [".ir"], "outbound": "direct" }));
@@ -1261,6 +1363,7 @@ async fn run_ephemeral_probe(
         None,
         false,
         false,
+        false,
     );
 
     let cfg_path = std::env::temp_dir().join(format!("sandbad_probe_{}.json", free_port));
@@ -1478,6 +1581,152 @@ async fn test_real_delay_batch(app: tauri::AppHandle, uris: Vec<String>) -> Vec<
     results
 }
 
+
+fn is_cloudflare_anycast_ip(ip: &str) -> bool {
+    let parts: Vec<u8> = ip.split('.').filter_map(|p| p.parse::<u8>().ok()).collect();
+    if parts.len() != 4 {
+        return false;
+    }
+    (parts[0] == 104 && (16..=31).contains(&parts[1]))
+        || (parts[0] == 172 && (64..=71).contains(&parts[1]))
+        || (parts[0] == 162 && parts[1] == 159)
+        || (parts[0] == 188 && parts[1] == 114 && (96..=99).contains(&parts[2]))
+}
+
+#[tauri::command]
+async fn resolve_countries_by_ip(hosts: Vec<String>) -> HashMap<String, String> {
+    let mut result: HashMap<String, String> = HashMap::new();
+    let mut unique_hosts: Vec<String> = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    for h in hosts {
+        let clean = h.trim().to_lowercase();
+        if !clean.is_empty() && seen.insert(clean.clone()) {
+            unique_hosts.push(clean);
+        }
+    }
+    if unique_hosts.is_empty() {
+        return result;
+    }
+
+    // 1. Resolve domains -> IPv4 in parallel (1.5s cap per domain)
+    let mut dns_handles = Vec::with_capacity(unique_hosts.len());
+    for host in unique_hosts {
+        dns_handles.push(tokio::spawn(async move {
+            if host.parse::<std::net::IpAddr>().is_ok() {
+                return (host.clone(), Some(host));
+            }
+            let resolved = match tokio::time::timeout(
+                Duration::from_millis(1500),
+                tokio::net::lookup_host((host.as_str(), 443)),
+            )
+            .await
+            {
+                Ok(Ok(mut addrs)) => addrs
+                    .find(|a| a.is_ipv4())
+                    .map(|a| a.ip().to_string()),
+                _ => None,
+            };
+            (host, resolved)
+        }));
+    }
+
+    let mut host_to_ip: Vec<(String, String)> = Vec::new();
+    let mut unique_ips: Vec<String> = Vec::new();
+    let mut ip_seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    for h in dns_handles {
+        if let Ok((host, Some(ip))) = h.await {
+            if is_cloudflare_anycast_ip(&ip) {
+                result.insert(host, "CF".to_string());
+                continue;
+            }
+            if ip_seen.insert(ip.clone()) {
+                unique_ips.push(ip.clone());
+            }
+            host_to_ip.push((host, ip));
+        }
+    }
+
+    if unique_ips.is_empty() {
+        return result;
+    }
+
+    let client = match reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(7))
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return result,
+    };
+
+    let mut ip_to_cc: HashMap<String, String> = HashMap::new();
+
+    // 2. Primary: ip-api.com batch endpoint (up to 100 IPs per POST, free, no key)
+    for chunk in unique_ips.chunks(95) {
+        let payload: Vec<&str> = chunk.iter().map(|s| s.as_str()).collect();
+        let mut batch_ok = false;
+        if let Ok(resp) = client
+            .post("http://ip-api.com/batch?fields=status,query,countryCode")
+            .json(&payload)
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                if let Ok(arr) = resp.json::<Vec<Value>>().await {
+                    for item in arr {
+                        let status = item.get("status").and_then(|v| v.as_str()).unwrap_or("");
+                        let q = item.get("query").and_then(|v| v.as_str()).unwrap_or("");
+                        let cc = item.get("countryCode").and_then(|v| v.as_str()).unwrap_or("");
+                        if status == "success" && !q.is_empty() && cc.len() == 2 {
+                            ip_to_cc.insert(q.to_string(), cc.to_uppercase());
+                            batch_ok = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Fallback: api.country.is if ip-api.com batch failed for this chunk
+        if !batch_ok {
+            let mut fb_handles = Vec::new();
+            for ip in chunk.iter().take(40) {
+                let c = client.clone();
+                let ip_s = ip.clone();
+                fb_handles.push(tokio::spawn(async move {
+                    let url = format!("https://api.country.is/{}", ip_s);
+                    if let Ok(resp) = c.get(&url).send().await {
+                        if resp.status().is_success() {
+                            if let Ok(v) = resp.json::<Value>().await {
+                                if let Some(cc) = v.get("country").and_then(|x| x.as_str()) {
+                                    if cc.len() == 2 {
+                                        return Some((ip_s, cc.to_uppercase()));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    None
+                }));
+            }
+            for h in fb_handles {
+                if let Ok(Some((ip_s, cc))) = h.await {
+                    ip_to_cc.insert(ip_s, cc);
+                }
+            }
+        }
+    }
+
+    for (host, ip) in host_to_ip {
+        if let Some(cc) = ip_to_cc.get(&ip) {
+            result.insert(host, cc.clone());
+        }
+    }
+
+    result
+}
+
 #[tauri::command]
 fn get_admin_status() -> bool {
     is_windows_admin()
@@ -1539,7 +1788,7 @@ async fn test_double_vpn_pair(app: tauri::AppHandle, uri: String, wireguard_conf
         vec![hop1, json!({ "type": "direct", "tag": "direct" })],
         vec![wg_ep],
         "wg-exit",
-        6,
+        10,
     )
     .await
 }
@@ -1662,11 +1911,111 @@ async fn run_diagnostics(state: State<'_, AppState>) -> Result<DiagnosticsResult
         .await
         .is_ok();
 
+    // Strict multi-source exit IP & country verification strictly through the active VPN proxy
+    let mut exit_ip = String::new();
+    let mut exit_country = String::new();
+
+    if tunnel_ms > 0 {
+        let mut ip_api_res: Option<(String, String)> = None;
+        let mut country_is_res: Option<(String, String)> = None;
+        let mut cf_trace_res: Option<(String, String)> = None;
+
+        let c1 = proxy_client.clone();
+        let c2 = proxy_client.clone();
+        let c3 = proxy_client.clone();
+
+        let (r1, r2, r3) = tokio::join!(
+            async move {
+                if let Ok(resp) = c1.get("http://ip-api.com/json/?fields=status,query,countryCode").send().await {
+                    if resp.status().is_success() {
+                        if let Ok(v) = resp.json::<Value>().await {
+                            let ok = v.get("status").and_then(|x| x.as_str()) == Some("success");
+                            let q = v.get("query").and_then(|x| x.as_str()).unwrap_or("").trim();
+                            let cc = v.get("countryCode").and_then(|x| x.as_str()).unwrap_or("").trim();
+                            if ok && !q.is_empty() && cc.len() == 2 {
+                                return Some((q.to_string(), cc.to_uppercase()));
+                            }
+                        }
+                    }
+                }
+                None
+            },
+            async move {
+                if let Ok(resp) = c2.get("https://api.country.is/").send().await {
+                    if resp.status().is_success() {
+                        if let Ok(v) = resp.json::<Value>().await {
+                            let ip = v.get("ip").and_then(|x| x.as_str()).unwrap_or("").trim();
+                            let cc = v.get("country").and_then(|x| x.as_str()).unwrap_or("").trim();
+                            if !ip.is_empty() && cc.len() == 2 {
+                                return Some((ip.to_string(), cc.to_uppercase()));
+                            }
+                        }
+                    }
+                }
+                None
+            },
+            async move {
+                if let Ok(resp) = c3.get("https://www.cloudflare.com/cdn-cgi/trace").send().await {
+                    if resp.status().is_success() {
+                        if let Ok(text) = resp.text().await {
+                            let mut ip = String::new();
+                            let mut loc = String::new();
+                            for line in text.lines() {
+                                if let Some(v) = line.strip_prefix("ip=") {
+                                    ip = v.trim().to_string();
+                                } else if let Some(v) = line.strip_prefix("loc=") {
+                                    loc = v.trim().to_uppercase();
+                                }
+                            }
+                            if !ip.is_empty() && loc.len() == 2 {
+                                return Some((ip, loc));
+                            }
+                        }
+                    }
+                }
+                None
+            }
+        );
+
+        ip_api_res = r1;
+        country_is_res = r2;
+        cf_trace_res = r3;
+
+        // Cross-verify exit IP & country across independent GeoIP sources (majority / authoritative BGP GeoIP)
+        let mut sources: Vec<(String, String)> = Vec::new();
+        if let Some(x) = ip_api_res.clone() { sources.push(x); }
+        if let Some(x) = country_is_res.clone() { sources.push(x); }
+        if let Some(x) = cf_trace_res.clone() { sources.push(x); }
+
+        if let Some((ip, _)) = sources.first() {
+            exit_ip = ip.clone();
+        }
+        // Majority vote on country code, preferring ip-api / country.is on tie
+        let mut counts: HashMap<String, usize> = HashMap::new();
+        for (_, cc) in &sources {
+            *counts.entry(cc.clone()).or_insert(0) += 1;
+        }
+        if let Some((best_cc, _)) = counts
+            .into_iter()
+            .max_by(|(cc_a, cnt_a), (cc_b, cnt_b)| {
+                cnt_a.cmp(cnt_b).then_with(|| {
+                    let pa = if ip_api_res.as_ref().map(|x| x.1.as_str()) == Some(cc_a.as_str()) { 1 } else { 0 };
+                    let pb = if ip_api_res.as_ref().map(|x| x.1.as_str()) == Some(cc_b.as_str()) { 1 } else { 0 };
+                    pa.cmp(&pb)
+                })
+            })
+        {
+            exit_country = best_cc;
+        }
+    }
+
     Ok(DiagnosticsResult {
         base_ms,
         tunnel_ms,
         youtube_ok,
         telegram_ok,
+        exit_ip,
+        exit_country,
     })
 }
 
@@ -1863,6 +2212,7 @@ async fn connect_vpn(
         Some(clash_port),
         effective_tun,
         options.bypass_iran,
+        options.block_ads,
     );
 
     append_log(
@@ -1892,6 +2242,7 @@ async fn connect_vpn(
                 Some(retry_clash),
                 false,
                 options.bypass_iran,
+                options.block_ads,
             );
             try_start_core(&app, &state, &fallback_cfg, retry_proxy, options.kill_switch).await?;
         } else {
@@ -2013,6 +2364,7 @@ fn main() {
             ping_server,
             test_real_delay,
             test_real_delay_batch,
+            resolve_countries_by_ip,
             get_admin_status,
             restart_as_admin,
             test_double_vpn_pair,
