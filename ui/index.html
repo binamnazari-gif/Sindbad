@@ -6,7 +6,7 @@
   <title>Sandbad</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     @font-face {
       font-family: 'IRANSansX';
@@ -26,6 +26,13 @@
       font-family: 'IRANSansX';
       src: url('./fonts/IRANSansX-DemiBold.woff2') format('woff2');
       font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'IRANSansX';
+      src: url('./fonts/IRANSansX-Bold.woff2') format('woff2');
+      font-weight: 700;
       font-style: normal;
       font-display: swap;
     }
@@ -81,8 +88,8 @@
 
     html[dir="rtl"], html[dir="rtl"] body {
       font-family: var(--font-fa);
-      font-size: 14.5px;
-      line-height: 1.65;
+      font-size: 15px;
+      line-height: 1.7;
       letter-spacing: 0;
     }
 
@@ -1001,6 +1008,35 @@
     ::-webkit-scrollbar-thumb { background: rgba(237, 237, 237, 0.12); border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(237, 237, 237, 0.22); }
 
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spinning { animation: spin 0.8s linear infinite; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      inset-inline-end: 24px;
+      background-color: var(--bg-raised);
+      border: 1px solid var(--hairline-strong);
+      border-inline-start: 3px solid var(--positive);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: var(--r-md);
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+      z-index: 999;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     @media (max-width: 860px) {
       .sidebar { width: 224px; }
       .telemetry-stats, .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1022,7 +1058,7 @@
           </div>
           <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v5</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v6</bdi></span>
       </div>
 
       <!-- Fixed Connection Dock directly under Sandbad -->
@@ -1112,7 +1148,7 @@
       <header class="topbar">
         <h1 class="page-heading" id="pageTitle">Subscriptions</h1>
         <div class="topbar-actions">
-          <button class="btn btn-ghost" onclick="refreshSub()">
+          <button class="btn btn-ghost" id="refreshBtn" onclick="refreshSub(true)">
             <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><polyline points="21 3 21 8 16 8"></polyline></svg>
             <span data-i18n="refresh">Refresh</span>
           </button>
@@ -1387,6 +1423,8 @@
     </div>
   </div>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script>
     const invoke = window.__TAURI__?.core?.invoke;
     let servers = [];
@@ -1400,6 +1438,16 @@
     let activeConnectionMode = 'single'; // 'single' | 'double'
     let activeDoubleUri = null;
     let killSwitchTriggered = false;
+    let liveEffectiveTun = false;
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
     let lang = localStorage.getItem('sandbad_lang') || 'en';
     let pendingUpdate = null;
 
@@ -1762,9 +1810,10 @@
 
       ksBanner.classList.toggle('show', killSwitchTriggered);
 
+      const tunActiveNow = isConnected ? liveEffectiveTun : tunOn;
       document.getElementById('heroRoutingMode').textContent = activeConnectionMode === 'double'
         ? t('modeDouble')
-        : (tunOn ? t('modeTun') : t('modeProxy'));
+        : (tunActiveNow ? t('modeTun') : t('modeProxy'));
 
       if (killSwitchTriggered) {
         dockDot.className = 'status-dot blocked';
@@ -1807,7 +1856,7 @@
     }
 
     function formatShortVersion(ver) {
-      const parts = String(ver || '5.0.0').replace(/^v/i, '').split('.');
+      const parts = String(ver || '6.0.0').replace(/^v/i, '').split('.');
       if (parts.length === 3 && parts[1] === '0' && parts[2] === '0') {
         return 'v' + parts[0];
       }
@@ -1925,8 +1974,36 @@
       }
     }
 
-    async function refreshSub() {
+    function loadSavedCustomConfigs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('sandbad_custom_configs_v1') || '[]');
+        if (Array.isArray(saved) && saved.length > 0) {
+          const existingUris = new Set(servers.map(s => s.uri));
+          const toAdd = saved.filter(s => s && s.uri && !existingUris.has(s.uri));
+          servers = [...toAdd, ...servers];
+        }
+      } catch (_) {}
+    }
+
+    function persistCustomConfigs() {
+      const customOnly = servers.filter(s => s.source === 'custom');
+      localStorage.setItem('sandbad_custom_configs_v1', JSON.stringify(customOnly));
+    }
+
+    function deleteCustomConfig(id) {
+      servers = servers.filter(s => s.id !== id);
+      if (selectedId === id) selectedId = servers[0]?.id || null;
+      persistCustomConfigs();
+      renderAll();
+      updateConnectionVisuals();
+    }
+
+    async function refreshSub(manual) {
       if (!invoke) return;
+      const btn = document.getElementById('refreshBtn');
+      const ico = btn ? btn.querySelector('.ico') : null;
+      if (btn) btn.disabled = true;
+      if (ico) ico.classList.add('spinning');
       try {
         const subList = await invoke('fetch_sub');
         const customOnly = servers.filter(s => s.source === 'custom');
@@ -1937,8 +2014,17 @@
         if (!selectedId && servers.length > 0) selectedId = servers[0].id;
         renderAll();
         updateConnectionVisuals();
+        if (manual) {
+          showToast(lang === 'fa'
+            ? `بروزرسانی شد — ${subList.length} سرور بارگذاری شد`
+            : `Refreshed — ${subList.length} servers loaded`);
+        }
       } catch (e) {
         document.getElementById('subsList').innerHTML = `<div class="empty-state">${escapeHtml(String(e))}</div>`;
+        if (manual) showErrorBanner(String(e));
+      } finally {
+        if (btn) btn.disabled = false;
+        if (ico) ico.classList.remove('spinning');
       }
     }
 
@@ -2013,6 +2099,7 @@
             <button class="btn ${isLiveRow ? 'btn-primary connected' : 'btn-secondary'} btn-sm" onclick="event.stopPropagation(); selectAndConnect('${escapeHtml(s.id)}', true)">
               ${escapeHtml(isLiveRow ? t('connected') : t('connect'))}
             </button>
+            ${s.source === 'custom' ? `<button class="btn btn-danger-outline btn-sm" onclick="event.stopPropagation(); deleteCustomConfig('${escapeHtml(s.id)}')" aria-label="Delete"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path></svg></button>` : ''}
           </div>
         </div>`;
     }
@@ -2046,11 +2133,19 @@
       const text = document.getElementById('customInput').value.trim();
       if (!text) return;
       const added = await invoke('parse_custom_configs', { text });
-      servers = [...added, ...servers];
-      if (added.length > 0) selectedId = added[0].id;
+      const existingUris = new Set(servers.filter(s => s.source === 'custom').map(s => s.uri));
+      const uniqueAdded = added
+        .filter(s => !existingUris.has(s.uri))
+        .map((s, idx) => ({ ...s, id: `custom-${Date.now()}-${idx}` }));
+      servers = [...uniqueAdded, ...servers];
+      if (uniqueAdded.length > 0) selectedId = uniqueAdded[0].id;
+      persistCustomConfigs();
       document.getElementById('customInput').value = '';
       renderAll();
       updateConnectionVisuals();
+      showToast(lang === 'fa'
+        ? `${uniqueAdded.length} کانفیگ دستی ذخیره شد`
+        : `${uniqueAdded.length} custom configs saved`);
     }
 
     function getCandidatePool() {
@@ -2079,31 +2174,66 @@
       sortByPing();
     }
 
-    async function testRealDelays() {
+    function diversifyCandidates(list, maxCount) {
+      const prefixCount = {};
+      const picked = [];
+      const overflow = [];
+      for (const s of list) {
+        const parts = String(s.host || '').split('.');
+        const key = parts.length >= 2 ? `${parts[0]}.${parts[1]}` : s.host;
+        if ((prefixCount[key] || 0) < 2) {
+          prefixCount[key] = (prefixCount[key] || 0) + 1;
+          picked.push(s);
+        } else {
+          overflow.push(s);
+        }
+        if (picked.length >= maxCount) break;
+      }
+      for (const s of overflow) {
+        if (picked.length >= maxCount) break;
+        picked.push(s);
+      }
+      return picked;
+    }
+
+    async function testRealDelays(stopAfterWorking = 0) {
       if (!invoke) return;
       const btn = document.getElementById('realDelayBtn');
       btn.disabled = true;
       try {
         const pool = getCandidatePool();
-        const preBatch = pool.slice(0, 45);
-        await Promise.all(preBatch.map(async s => {
-          const tcp = await invoke('ping_server', { host: s.host, port: s.port });
-          pings[s.id] = tcp;
-          pingTypes[s.id] = 'tcp';
-        }));
+        const preBatch = pool.slice(0, 120);
+        for (let i = 0; i < preBatch.length; i += 30) {
+          const slice = preBatch.slice(i, i + 30);
+          await Promise.all(slice.map(async s => {
+            const tcp = await invoke('ping_server', { host: s.host, port: s.port });
+            pings[s.id] = tcp;
+            pingTypes[s.id] = 'tcp';
+          }));
+        }
 
         const tcpAlive = preBatch
           .filter(s => pings[s.id] > 0)
-          .sort((a, b) => pings[a.id] - pings[b.id])
-          .slice(0, 12);
+          .sort((a, b) => pings[a.id] - pings[b.id]);
 
-        for (let i = 0; i < tcpAlive.length; i += 4) {
-          const chunk = tcpAlive.slice(i, i + 4);
+        const diverse = diversifyCandidates(tcpAlive, 30);
+        let workingFound = 0;
+
+        for (let i = 0; i < diverse.length; i += 6) {
+          const chunk = diverse.slice(i, i + 6);
           await Promise.all(chunk.map(async s => {
-            pings[s.id] = await invoke('test_real_delay', { uri: s.uri });
+            const ms = await invoke('test_real_delay', { uri: s.uri });
+            pings[s.id] = ms;
             pingTypes[s.id] = 'real';
+            if (ms > 0) workingFound++;
           }));
           sortByPing();
+          if (stopAfterWorking > 0 && workingFound >= stopAfterWorking) break;
+        }
+        if (stopAfterWorking === 0) {
+          showToast(lang === 'fa'
+            ? `تست ریل دیلی تمام شد — ${workingFound} سرور سالم`
+            : `Real delay finished — ${workingFound} working servers`);
         }
       } finally {
         btn.disabled = false;
@@ -2124,12 +2254,18 @@
 
     function removeDead() {
       const onlyCustom = activeTab === 'configs';
+      const before = servers.length;
       servers = servers.filter(s => {
         const inTab = onlyCustom ? s.source === 'custom' : s.source !== 'custom';
         if (!inTab) return true;
         return pings[s.id] === undefined || pings[s.id] > 0;
       });
+      if (onlyCustom) persistCustomConfigs();
       renderAll();
+      const removed = before - servers.length;
+      showToast(lang === 'fa'
+        ? `${removed} سرور خراب حذف شد`
+        : `Removed ${removed} dead servers`);
     }
 
     async function smartConnect() {
@@ -2137,12 +2273,12 @@
       const dockDot = document.getElementById('dockDot');
       dockDot.className = 'status-dot busy';
       document.getElementById('dockState').textContent = t('scanning');
-      await testRealDelays();
+      await testRealDelays(3);
       const pool = getCandidatePool();
-      const candidates = [
-        ...pool.filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0),
-        ...pool.filter(s => pingTypes[s.id] !== 'real' && pings[s.id] > 0)
-      ].slice(0, 5);
+      const candidates = pool
+        .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
+        .sort((a, b) => pings[a.id] - pings[b.id])
+        .slice(0, 5);
 
       if (candidates.length === 0) {
         updateConnectionVisuals();
@@ -2487,7 +2623,10 @@
     }
 
     async function copyLogs() {
-      try { await navigator.clipboard.writeText(document.getElementById('logBox').innerText); } catch (_) {}
+      try {
+        await navigator.clipboard.writeText(document.getElementById('logBox').innerText);
+        showToast(lang === 'fa' ? 'گزارش کپی شد' : 'Logs copied');
+      } catch (_) {}
     }
 
     async function clearLogs() {
@@ -2511,9 +2650,11 @@
         document.getElementById('statDownTotal').textContent = `${t('totalPrefix')} ${formatBytes(st.total_down)}`;
         document.getElementById('statUpTotal').textContent = `${t('totalPrefix')} ${formatBytes(st.total_up)}`;
 
-        if (st.kill_switch_triggered !== killSwitchTriggered || st.connected !== isConnected) {
+        const effTun = Boolean(st.effective_tun);
+        if (st.kill_switch_triggered !== killSwitchTriggered || st.connected !== isConnected || effTun !== liveEffectiveTun) {
           isConnected = st.connected;
           killSwitchTriggered = st.kill_switch_triggered;
+          liveEffectiveTun = effTun;
           updateConnectionVisuals();
           renderAll();
           renderDoubleTab();
@@ -2529,9 +2670,10 @@
       }
     }, 1500);
 
+    loadSavedCustomConfigs();
     applyTranslations();
     loadAppVersion();
-    refreshSub();
+    refreshSub(false);
     setTimeout(() => checkUpdates(false), 3000);
   </script>
 </body>
