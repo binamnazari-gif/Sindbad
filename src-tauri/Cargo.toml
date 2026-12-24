@@ -1,6 +1,6 @@
 [package]
 name = "sandbad"
-version = "7.2.0"
+version = "7.2.1"
 description = "Sandbad Windows VPN Client"
 authors = ["Sandbad Project"]
 edition = "2021"
