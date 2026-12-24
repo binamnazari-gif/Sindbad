@@ -1286,7 +1286,7 @@ async fn run_ephemeral_probe(
 
     let addr = format!("127.0.0.1:{}", free_port);
     let mut ready = false;
-    for _ in 0..18 {
+    for _ in 0..35 {
         if TcpStream::connect(&addr).await.is_ok() {
             ready = true;
             break;
@@ -1328,9 +1328,200 @@ async fn test_real_delay(app: tauri::AppHandle, uri: String) -> i64 {
         vec![outbound, json!({ "type": "direct", "tag": "direct" })],
         Vec::new(),
         "proxy",
-        4,
+        7,
     )
     .await
+}
+
+#[tauri::command]
+async fn test_real_delay_batch(app: tauri::AppHandle, uris: Vec<String>) -> Vec<i64> {
+    let total = uris.len();
+    let mut results = vec![-1_i64; total];
+    if total == 0 {
+        return results;
+    }
+
+    let initial_chunk: Vec<(usize, String)> = uris.into_iter().enumerate().collect();
+    let mut queue: Vec<Vec<(usize, String)>> = vec![initial_chunk];
+
+    let api_client = match reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(8))
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return results,
+    };
+
+    while let Some(chunk) = queue.pop() {
+        let mut valid_entries: Vec<(usize, String)> = Vec::new();
+        let mut outbounds: Vec<Value> = Vec::new();
+
+        for (orig_idx, uri) in &chunk {
+            let tag = format!("p{}", orig_idx);
+            if let Ok(ob) = build_outbound(uri, &tag, None) {
+                valid_entries.push((*orig_idx, tag));
+                outbounds.push(ob);
+            }
+        }
+
+        if valid_entries.is_empty() {
+            continue;
+        }
+        outbounds.push(json!({ "type": "direct", "tag": "direct" }));
+
+        let clash_port = match TcpListener::bind("127.0.0.1:0") {
+            Ok(l) => match l.local_addr() {
+                Ok(a) => a.port(),
+                Err(_) => continue,
+            },
+            Err(_) => continue,
+        };
+
+        let probe_cfg = json!({
+            "log": { "level": "error" },
+            "dns": {
+                "servers": [{ "tag": "dns-local", "type": "local" }],
+                "final": "dns-local",
+                "strategy": "ipv4_only"
+            },
+            "inbounds": [],
+            "outbounds": outbounds,
+            "route": {
+                "final": "direct",
+                "auto_detect_interface": true,
+                "default_domain_resolver": "dns-local"
+            },
+            "experimental": {
+                "clash_api": {
+                    "external_controller": format!("127.0.0.1:{}", clash_port)
+                }
+            }
+        });
+
+        let cfg_path = std::env::temp_dir().join(format!("sandbad_batch_{}.json", clash_port));
+        if std::fs::write(&cfg_path, serde_json::to_string(&probe_cfg).unwrap_or_default()).is_err() {
+            continue;
+        }
+
+        let sidecar = match app.shell().sidecar("sing-box") {
+            Ok(cmd) => cmd.args(["run", "-c", cfg_path.to_str().unwrap_or("")]),
+            Err(_) => {
+                let _ = std::fs::remove_file(&cfg_path);
+                continue;
+            }
+        };
+
+        let (_rx, child) = match sidecar.spawn() {
+            Ok(pair) => pair,
+            Err(_) => {
+                let _ = std::fs::remove_file(&cfg_path);
+                continue;
+            }
+        };
+
+        let api_addr = format!("127.0.0.1:{}", clash_port);
+        let mut ready = false;
+        for _ in 0..45 {
+            if TcpStream::connect(&api_addr).await.is_ok() {
+                ready = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(60)).await;
+        }
+
+        if ready {
+            let mut handles = Vec::with_capacity(valid_entries.len());
+            for (orig_idx, tag) in valid_entries {
+                let client = api_client.clone();
+                let url = format!(
+                    "http://127.0.0.1:{}/proxies/{}/delay?timeout=7000&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204",
+                    clash_port, tag
+                );
+                handles.push(tokio::spawn(async move {
+                    let mut delay = -1_i64;
+                    if let Ok(resp) = client.get(&url).send().await {
+                        if resp.status().is_success() {
+                            if let Ok(v) = resp.json::<Value>().await {
+                                if let Some(d) = v.get("delay").and_then(|x| x.as_i64()) {
+                                    if d > 0 {
+                                        delay = d;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    (orig_idx, delay)
+                }));
+            }
+
+            for h in handles {
+                if let Ok((orig_idx, delay)) = h.await {
+                    results[orig_idx] = delay;
+                }
+            }
+
+            let _ = child.kill();
+            let _ = std::fs::remove_file(&cfg_path);
+        } else {
+            let _ = child.kill();
+            let _ = std::fs::remove_file(&cfg_path);
+            if chunk.len() > 1 {
+                let mid = chunk.len() / 2;
+                let (left, right) = chunk.split_at(mid);
+                queue.push(right.to_vec());
+                queue.push(left.to_vec());
+            }
+        }
+    }
+
+    results
+}
+
+#[tauri::command]
+fn get_admin_status() -> bool {
+    is_windows_admin()
+}
+
+#[tauri::command]
+fn restart_as_admin(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<String, String> {
+    let proxy_port = state.proxy_port.load(Ordering::SeqCst);
+    state.user_disconnected.store(true, Ordering::SeqCst);
+    state.kill_switch_triggered.store(false, Ordering::SeqCst);
+    state.core_alive.store(false, Ordering::SeqCst);
+    set_windows_proxy(false, proxy_port);
+    let old_child = state.child.lock().ok().and_then(|mut g| g.take());
+    if let Some(child) = old_child {
+        let _ = child.kill();
+    }
+
+    let exe_path = std::env::current_exe()
+        .map_err(|e| format!("Cannot locate executable: {}", e))?;
+
+    #[cfg(target_os = "windows")]
+    {
+        let escaped = exe_path.to_string_lossy().replace('\'', "''");
+        let ps_cmd = format!("Start-Process -FilePath '{}' -Verb RunAs", escaped);
+        Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Failed to restart as Admin: {}", e))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new(&exe_path)
+            .spawn()
+            .map_err(|e| format!("Failed to restart: {}", e))?;
+    }
+
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(350)).await;
+        app_handle.exit(0);
+    });
+
+    Ok("Restarting as Administrator...".to_string())
 }
 
 #[tauri::command]
@@ -1821,6 +2012,9 @@ fn main() {
             parse_custom_configs,
             ping_server,
             test_real_delay,
+            test_real_delay_batch,
+            get_admin_status,
+            restart_as_admin,
             test_double_vpn_pair,
             get_traffic_stats,
             run_diagnostics,
