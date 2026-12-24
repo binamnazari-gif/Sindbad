@@ -1157,7 +1157,7 @@ async fn download_and_install_update(
     {
         let escaped = installer_path
             .to_string_lossy()
-            .replace(''', "''");
+            .replace('\'', "''");
         let ps_cmd = format!("Start-Process -FilePath '{}' -Verb RunAs", escaped);
         Command::new("powershell")
             .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
