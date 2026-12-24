@@ -1375,6 +1375,51 @@
       box-shadow: 0 0 0 3px rgba(229, 169, 60, 0.25);
     }
 
+
+    /* Compact WireGuard Exit Card */
+    .wg-compact-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wg-compact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .wg-compact-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .wg-compact-name {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .wg-compact-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
   </style>
 </head>
 <body>
@@ -1391,7 +1436,7 @@
           </div>
           <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.1.0</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.2.0</bdi></span>
       </div>
 
       <!-- Fixed Connection Dock directly under Sandbad -->
@@ -1683,41 +1728,35 @@
 
           <!-- PAGE 3: DOUBLE VPN (Ali baba WireGuard Fixed Exit + Accumulated V2Ray Pairs) -->
           <section id="page-double" class="page">
-            <div class="card">
-              <div class="wg-exit-head">
-                <div class="wg-exit-meta">
-                  <div class="wg-exit-kicker">
-                    <span id="wgStatusDot" class="status-dot"></span>
-                    <span data-i18n="fixedExitLabel">Fixed Exit</span>
-                  </div>
-                  <div class="wg-exit-name mono" id="wgExitName"><bdi>No WireGuard config loaded</bdi></div>
-                  <div class="card-sub" data-i18n="doubleShieldDesc">WireGuard acts as your outer fixed-IP shield while V2Ray hides underneath to bypass filtering</div>
+            <div class="wg-compact-card">
+              <div class="wg-compact-row">
+                <div class="wg-compact-info">
+                  <span id="wgStatusDot" class="status-dot"></span>
+                  <span class="wg-pill" data-i18n="wgBadge">WireGuard</span>
+                  <div class="wg-compact-name mono" id="wgExitName"><bdi>No WireGuard config loaded</bdi></div>
                 </div>
-                <span class="wg-pill" data-i18n="wgBadge">WireGuard</span>
+                <div class="wg-compact-actions">
+                  <input type="file" id="wgFileInput" accept=".conf,.txt" style="display:none;" onchange="onWgFileSelected(event)" />
+                  <button class="btn btn-secondary btn-sm" onclick="document.getElementById('wgFileInput').click()">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    <span data-i18n="wgFileBtn">.conf File</span>
+                  </button>
+                  <button class="btn btn-secondary btn-sm" onclick="toggleWgPasteBox()">
+                    <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span data-i18n="wgPasteBtn">Paste</span>
+                  </button>
+                  <button class="btn btn-danger-outline btn-sm" onclick="clearWgConfig()" title="Clear">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path></svg>
+                    <span data-i18n="wgClearBtn">Clear</span>
+                  </button>
+                </div>
               </div>
 
-              <input type="file" id="wgFileInput" accept=".conf,.txt" style="display:none;" onchange="onWgFileSelected(event)" />
-
-              <div class="wg-btn-grid">
-                <button class="btn btn-secondary" onclick="document.getElementById('wgFileInput').click()">
-                  <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                  <span data-i18n="wgFileBtn">.conf File</span>
-                </button>
-                <button class="btn btn-secondary" onclick="toggleWgPasteBox()">
-                  <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                  <span data-i18n="wgPasteBtn">Paste</span>
-                </button>
-                <button class="btn btn-secondary" onclick="clearWgConfig()">
-                  <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path></svg>
-                  <span data-i18n="wgClearBtn">Clear</span>
-                </button>
-              </div>
-
-              <div id="wgPasteWrap" style="display:none;flex-direction:column;gap:10px;">
-                <textarea id="wgTextarea" placeholder="[Interface]&#10;PrivateKey = ...&#10;Address = 10.x.x.x/32&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = 1.2.3.4:51820"></textarea>
+              <div id="wgPasteWrap" style="display:none;flex-direction:column;gap:8px;">
+                <textarea id="wgTextarea" style="min-height:58px;height:58px;font-size:12px;" placeholder="wireguard://... or [Interface] / [Peer] .conf"></textarea>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                   <span class="card-sub" id="wgValidationMsg"></span>
-                  <div style="display:flex;gap:8px;">
+                  <div style="display:flex;gap:6px;">
                     <button class="btn btn-ghost btn-sm" onclick="pasteWgClipboard()" data-i18n="pasteClipboard">Paste clipboard</button>
                     <button class="btn btn-primary btn-sm" onclick="saveWgFromTextarea()" data-i18n="wgSaveBtn">Save WireGuard</button>
                   </div>
@@ -1727,7 +1766,7 @@
 
             <div class="double-action-row">
               <button class="btn btn-accent" id="scanDoubleBtn" onclick="scanFreshDoublePairs()">
-                <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                <svg class="ico" id="scanDoubleIcon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
                 <span id="scanDoubleLabel" data-i18n="scanFreshPairs">Scan Fresh Pairs</span>
               </button>
               <button class="btn btn-positive" id="nextDoubleBtn" onclick="connectNextDoublePair()">
@@ -2170,7 +2209,7 @@
       const titleKeyMap = { subs: 'tabSubs', configs: 'tabConfigs', double: 'tabDouble', monitor: 'tabMonitor' };
       document.getElementById('pageTitle').textContent = t(titleKeyMap[name] || 'tabSubs');
       const pinWrap = document.getElementById('telemetryPinnedWrap');
-      if (pinWrap) pinWrap.style.display = (name === 'subs' || name === 'configs') ? 'block' : 'none';
+      if (pinWrap) pinWrap.style.display = 'block';
     }
 
     function onFixedLocationChange() {
@@ -2262,7 +2301,7 @@
     }
 
     function formatShortVersion(ver) {
-      const clean = String(ver || '7.1.0').replace(/^v/i, '').trim();
+      const clean = String(ver || '7.2.0').replace(/^v/i, '').trim();
       const parts = clean.split('.');
       while (parts.length < 3) parts.push('0');
       return 'v' + parts.slice(0, 3).join('.');
@@ -3186,72 +3225,125 @@
       renderDoubleTab();
     }
 
+    let isDoubleScanning = false;
+    let doubleScanAbortToken = 0;
+
+    function setDoubleScanButtonState(scanning) {
+      const btn = document.getElementById('scanDoubleBtn');
+      const ico = document.getElementById('scanDoubleIcon');
+      const lbl = document.getElementById('scanDoubleLabel');
+      if (!btn) return;
+      if (scanning) {
+        btn.classList.add('btn-scanning');
+        if (ico) {
+          ico.classList.add('spin');
+          ico.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>';
+        }
+        if (lbl) lbl.textContent = lang === 'fa' ? 'توقف اسکن' : 'Stop scan';
+      } else {
+        btn.classList.remove('btn-scanning');
+        if (ico) {
+          ico.classList.remove('spin');
+          ico.innerHTML = '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>';
+        }
+        if (lbl) lbl.textContent = t('scanFreshPairs');
+      }
+    }
+
+    function stopDoubleScanIfRunning(silent = false) {
+      if (!isDoubleScanning) return;
+      doubleScanAbortToken++;
+      isDoubleScanning = false;
+      setDoubleScanButtonState(false);
+      const statusEl = document.getElementById('doubleScanStatus');
+      if (statusEl && !silent) {
+        statusEl.textContent = lang === 'fa'
+          ? `اسکن متوقف شد — مجموع جفت‌های آماده: ${doublePairs.length}`
+          : `Scan stopped — total ready pairs: ${doublePairs.length}`;
+      }
+      if (!silent) {
+        showToast(lang === 'fa' ? 'اسکن دابل متوقف شد' : 'Double VPN scan stopped');
+      }
+    }
+
     async function scanFreshDoublePairs() {
       if (!invoke) return;
-      if (!wgConfText) {
+      if (isDoubleScanning) {
+        stopDoubleScanIfRunning(false);
+        return;
+      }
+      if (!wgConfText || !wgValidInfo || !wgValidInfo.valid) {
         showErrorBanner(t('wgNeedConfig'));
         toggleWgPasteBox();
         return;
       }
       dismissErrorBanner();
-      const btn = document.getElementById('scanDoubleBtn');
+      const myToken = ++doubleScanAbortToken;
+      isDoubleScanning = true;
+      setDoubleScanButtonState(true);
       const statusEl = document.getElementById('doubleScanStatus');
-      btn.disabled = true;
       statusEl.style.display = 'block';
       statusEl.textContent = t('scanningPairs');
 
       try {
-        // 1. Gather all servers (custom configs first + subs) and find proven Real-Delay working hops first!
+        // 1. Access ALL servers across BOTH Configs and Subscriptions (custom configs prioritized first)
         const allPool = [
           ...servers.filter(s => s.source === 'custom'),
           ...servers.filter(s => s.source !== 'custom')
         ];
-        let provenAlive = allPool
+        if (allPool.length === 0) {
+          statusEl.textContent = lang === 'fa' ? 'هیچ سروری برای اسکن موجود نیست' : 'No servers available to scan';
+          return;
+        }
+
+        // Pre-test ALL untested servers in waves of 45 to find EVERY working V2Ray first-hop
+        const untested = diversifyCandidates(
+          allPool.filter(s => !(pingTypes[s.id] === 'real' && pings[s.id] > 0)),
+          allPool.length
+        );
+        for (let i = 0; i < untested.length; i += 45) {
+          if (myToken !== doubleScanAbortToken) return;
+          const wave = untested.slice(i, i + 45);
+          statusEl.textContent = lang === 'fa'
+            ? `مرحله ۱: اسکن کل سرورها (${i + 1} تا ${Math.min(untested.length, i + wave.length)} از ${untested.length}) برای پل اول...`
+            : `Step 1: Scanning all servers (${i + 1}–${Math.min(untested.length, i + wave.length)} of ${untested.length}) for first-hop...`;
+          const delays = await invoke('test_real_delay_batch', {
+            uris: wave.map(s => s.uri)
+          });
+          if (myToken !== doubleScanAbortToken) return;
+          const now = Date.now();
+          wave.forEach((s, idx) => {
+            const ms = Array.isArray(delays) ? Number(delays[idx]) : -1;
+            pings[s.id] = Number.isFinite(ms) ? ms : -1;
+            pingTypes[s.id] = 'real';
+            if (ms > 0) pingTimestamps[s.id] = now;
+          });
+          sortByPing();
+        }
+
+        // 2. Test EVERY proven-alive V2Ray server (custom + subs) paired with WireGuard — zero arbitrary cap!
+        const provenAlive = allPool
           .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
           .sort((a, b) => pings[a.id] - pings[b.id]);
 
-        if (provenAlive.length < 10 && allPool.length > 0) {
-          statusEl.textContent = lang === 'fa'
-            ? 'مرحله ۱: پیدا کردن سرورهای V2Ray سالم برای پل اول...'
-            : 'Step 1: Finding working V2Ray first-hop servers...';
-          const diverseSample = diversifyCandidates(allPool, Math.min(90, allPool.length));
-          for (let i = 0; i < diverseSample.length; i += 45) {
-            const wave = diverseSample.slice(i, i + 45);
-            const delays = await invoke('test_real_delay_batch', {
-              uris: wave.map(s => s.uri)
-            });
-            const now = Date.now();
-            wave.forEach((s, idx) => {
-              const ms = Array.isArray(delays) ? Number(delays[idx]) : -1;
-              pings[s.id] = Number.isFinite(ms) ? ms : -1;
-              pingTypes[s.id] = 'real';
-              if (ms > 0) pingTimestamps[s.id] = now;
-            });
-          }
-          sortByPing();
-          provenAlive = allPool
-            .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
-            .sort((a, b) => pings[a.id] - pings[b.id]);
-        }
-
-        const aliveCandidates = diversifyCandidates(
-          provenAlive.length > 0 ? provenAlive : allPool,
-          28
-        );
-
+        const candidates = provenAlive.length > 0 ? provenAlive : diversifyCandidates(allPool, allPool.length);
         let foundCount = 0;
         let testedPairs = 0;
-        for (let i = 0; i < aliveCandidates.length; i += 4) {
-          const chunk = aliveCandidates.slice(i, i + 4);
+
+        for (let i = 0; i < candidates.length; i += 4) {
+          if (myToken !== doubleScanAbortToken) return;
+          const chunk = candidates.slice(i, i + 4);
           statusEl.textContent = lang === 'fa'
-            ? `مرحله ۲: تست جفت با وایرگارد (${testedPairs + 1} تا ${Math.min(aliveCandidates.length, testedPairs + chunk.length)} از ${aliveCandidates.length}) • ${foundCount} سالم`
-            : `Step 2: Testing WireGuard pairs (${testedPairs + 1}–${Math.min(aliveCandidates.length, testedPairs + chunk.length)} of ${aliveCandidates.length}) • ${foundCount} OK`;
+            ? `مرحله ۲: تست جفت با وایرگارد (${testedPairs + 1} تا ${Math.min(candidates.length, testedPairs + chunk.length)} از ${candidates.length}) • ${foundCount} جدید پیدا شد (کل لیست: ${doublePairs.length})`
+            : `Step 2: Testing WireGuard pairs (${testedPairs + 1}–${Math.min(candidates.length, testedPairs + chunk.length)} of ${candidates.length}) • ${foundCount} found (total: ${doublePairs.length})`;
 
           await Promise.all(chunk.map(async s => {
+            if (myToken !== doubleScanAbortToken) return;
             const ms = await invoke('test_double_vpn_pair', {
               uri: s.uri,
               wireguardConf: wgConfText
             });
+            if (myToken !== doubleScanAbortToken) return;
             if (ms > 0) {
               foundCount++;
               const existingIdx = doublePairs.findIndex(p => p.uri === s.uri);
@@ -3269,20 +3361,27 @@
               }
             }
           }));
+
+          if (myToken !== doubleScanAbortToken) return;
           testedPairs += chunk.length;
           doublePairs.sort((a, b) => a.delay - b.delay);
           saveDoublePairsStorage();
           renderDoubleTab();
         }
+
         statusEl.textContent = lang === 'fa'
-          ? `اسکن تمام شد — ${foundCount} جفت سالم پیدا شد (مجموع لیست: ${doublePairs.length})`
-          : `Scan finished — ${foundCount} working pairs found (list total: ${doublePairs.length})`;
+          ? `اسکن کامل تمام شد — ${foundCount} جفت سالم پیدا شد (مجموع لیست: ${doublePairs.length})`
+          : `Full scan finished — ${foundCount} working pairs found (list total: ${doublePairs.length})`;
       } finally {
-        btn.disabled = false;
+        if (myToken === doubleScanAbortToken) {
+          isDoubleScanning = false;
+          setDoubleScanButtonState(false);
+        }
       }
     }
 
     async function connectDoublePair(idx) {
+      stopDoubleScanIfRunning(true);
       if (!invoke || !wgConfText) {
         showErrorBanner(t('wgNeedConfig'));
         return;
@@ -3330,6 +3429,7 @@
     }
 
     async function connectNextDoublePair() {
+      stopDoubleScanIfRunning(true);
       if (doublePairs.length === 0) return;
       const idx = doubleNextIdx % doublePairs.length;
       await connectDoublePair(idx);
