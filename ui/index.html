@@ -10,28 +10,35 @@
   <style>
     @font-face {
       font-family: 'IRANSansX';
-      src: url('./fonts/IRANSansX-Regular.woff2') format('woff2');
+      src: url('./fonts/IRANSansX-Light.woff2') format('woff2'), url('./Fonts/IRANSansX-Light.woff2') format('woff2');
+      font-weight: 300;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'IRANSansX';
+      src: url('./fonts/IRANSansX-Regular.woff2') format('woff2'), url('./Fonts/IRANSansX-Regular.woff2') format('woff2');
       font-weight: 400;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'IRANSansX';
-      src: url('./fonts/IRANSansX-Medium.woff2') format('woff2');
+      src: url('./fonts/IRANSansX-Medium.woff2') format('woff2'), url('./Fonts/IRANSansX-Medium.woff2') format('woff2');
       font-weight: 500;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'IRANSansX';
-      src: url('./fonts/IRANSansX-DemiBold.woff2') format('woff2');
+      src: url('./fonts/IRANSansX-DemiBold.woff2') format('woff2'), url('./Fonts/IRANSansX-DemiBold.woff2') format('woff2');
       font-weight: 600;
       font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: 'IRANSansX';
-      src: url('./fonts/IRANSansX-Bold.woff2') format('woff2');
+      src: url('./fonts/IRANSansX-Bold.woff2') format('woff2'), url('./Fonts/IRANSansX-Bold.woff2') format('woff2');
       font-weight: 700;
       font-style: normal;
       font-display: swap;
@@ -59,7 +66,7 @@
       --negative: #e5484d;
       --negative-soft: rgba(229, 72, 77, 0.12);
 
-      --font-en: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-en: 'Plus Jakarta Sans', 'IRANSansX', system-ui, -apple-system, sans-serif;
       --font-fa: 'IRANSansX', 'IRANSans', Tahoma, system-ui, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 
@@ -72,6 +79,7 @@
     }
 
     * { box-sizing: border-box; }
+    button, input, select, textarea { font-family: inherit; }
 
     html, body {
       margin: 0;
@@ -712,7 +720,7 @@
     .server-table-head,
     .server-row {
       display: grid;
-      grid-template-columns: 104px minmax(0, 1fr) 84px 104px 104px;
+      grid-template-columns: 96px minmax(0, 1fr) 76px 96px 156px;
       align-items: center;
       gap: 12px;
       padding-inline: 16px;
@@ -785,7 +793,10 @@
     }
 
     .proto-label { font-size: 12px; color: var(--text-secondary); }
-    .ping-cell { text-align: end; font-size: 13px; }
+    .ping-cell { text-align: end; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline-end: 4px; }
+    .action-cell { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; white-space: nowrap; }
+    .action-cell .btn-connect-row { min-width: 88px; justify-content: center; flex-shrink: 0; }
+    .action-cell .btn-trash-row { width: 32px; min-width: 32px; padding: 0; justify-content: center; flex-shrink: 0; }
     .ping-ok { color: var(--positive); }
     .ping-warn { color: var(--accent); }
     .ping-bad { color: var(--negative); }
@@ -1042,6 +1053,142 @@
       .telemetry-stats, .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .wg-btn-grid, .double-action-row { grid-template-columns: 1fr; }
     }
+
+    @keyframes dotPulse {
+      0%   { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.55); }
+      70%  { box-shadow: 0 0 0 7px rgba(245, 166, 35, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0); }
+    }
+
+    .status-dot.busy-pulse {
+      background-color: var(--accent);
+      animation: dotPulse 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes scanSweep {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+
+    .scan-strip {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 9px;
+      border-radius: var(--r-md);
+      background-color: var(--bg-elev);
+      border: 1px solid rgba(245, 166, 35, 0.28);
+    }
+
+    .scan-strip.active {
+      display: flex;
+    }
+
+    .scan-strip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-primary);
+    }
+
+    .scan-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .scan-strip-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+
+    .scan-strip-badge {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--positive);
+      background-color: rgba(46, 204, 113, 0.12);
+      border: 1px solid rgba(46, 204, 113, 0.24);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .scan-bar-track {
+      position: relative;
+      height: 3px;
+      width: 100%;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .scan-bar-fill {
+      position: relative;
+      height: 100%;
+      width: 12%;
+      border-radius: 999px;
+      background-color: var(--accent);
+      transition: width 260ms var(--ease), background-color 200ms var(--ease);
+      overflow: hidden;
+    }
+
+    .scan-bar-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      animation: scanSweep 1.2s linear infinite;
+    }
+
+    .scan-bar-fill.connecting {
+      background-color: var(--positive);
+    }
+
+    .btn-scanning {
+      border-color: rgba(245, 166, 35, 0.5) !important;
+      background-color: rgba(245, 166, 35, 0.1) !important;
+      color: var(--accent) !important;
+    }
+
+    .admin-tun-btn {
+      margin-top: 2px;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--r-md);
+      border: 1px solid rgba(245, 166, 35, 0.35);
+      background-color: rgba(245, 166, 35, 0.08);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .admin-tun-btn:hover {
+      background-color: rgba(245, 166, 35, 0.16);
+      border-color: rgba(245, 166, 35, 0.55);
+    }
+
+    .admin-tun-badge {
+      margin-top: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      color: var(--positive);
+      padding: 2px 0;
+    }
+
   </style>
 </head>
 <body>
@@ -1058,7 +1205,7 @@
           </div>
           <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v6</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.0.0</bdi></span>
       </div>
 
       <!-- Fixed Connection Dock directly under Sandbad -->
@@ -1074,14 +1221,26 @@
           <span id="dockDown">DL 0 B/s</span>
           <span id="dockUp">UL 0 B/s</span>
         </div>
+        <div class="scan-strip" id="scanStrip" aria-live="polite">
+          <div class="scan-strip-top">
+            <div class="scan-strip-left">
+              <svg class="ico spin" style="width:13px;height:13px;color:var(--accent);flex-shrink:0;" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+              <span class="scan-strip-text" id="scanStripText">Scanning servers...</span>
+            </div>
+            <span class="scan-strip-badge mono mono-fa" id="scanStripBadge">0 OK</span>
+          </div>
+          <div class="scan-bar-track">
+            <div class="scan-bar-fill" id="scanBarFill"></div>
+          </div>
+        </div>
         <div class="dock-actions">
           <button class="btn btn-primary" id="powerBtn" onclick="toggleConnect()">
             <svg class="ico" id="powerIcon" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
             <span id="powerLabel">Connect</span>
           </button>
           <button class="btn btn-secondary" id="smartBtn" onclick="smartConnect()">
-            <svg class="ico" viewBox="0 0 24 24" style="color:var(--accent);"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-            <span data-i18n="smartConnect">Smart connect</span>
+            <svg class="ico" id="smartIcon" viewBox="0 0 24 24" style="color:var(--accent);"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span id="smartLabel" data-i18n="smartConnect">Smart connect</span>
           </button>
         </div>
       </div>
@@ -1126,6 +1285,7 @@
             <input type="checkbox" class="switch" id="tunMode" checked />
           </label>
           <div class="toggle-hint" data-i18n="tunHint">ON: All Windows apps &amp; games (needs Admin). OFF: Browsers only (System proxy).</div>
+          <div id="adminTunSlot"></div>
           <label class="toggle-row">
             <span data-i18n="bypassLabel">Bypass Iran</span>
             <input type="checkbox" class="switch" id="bypassIran" checked />
@@ -1546,6 +1706,10 @@
         langToggle: 'Persian',
         checkUpdates: 'Check for updates',
         smartConnect: 'Smart connect',
+        cancelScan: 'Cancel scan',
+        scanCancelled: 'Scan cancelled',
+        restartAdminTun: 'Restart as Admin (for TUN)',
+        adminTunReady: 'Admin active — TUN ready',
         connect: 'Connect',
         disconnect: 'Disconnect',
         connected: 'Connected',
@@ -1645,6 +1809,10 @@
         langToggle: 'انگلیسی',
         checkUpdates: 'بررسی آپدیت',
         smartConnect: 'اتصال هوشمند',
+        cancelScan: 'لغو جستجو',
+        scanCancelled: 'جستجو لغو شد',
+        restartAdminTun: 'اجرا با دسترسی Admin (برای TUN)',
+        adminTunReady: 'دسترسی Admin فعال — TUN آماده',
         connect: 'اتصال',
         disconnect: 'قطع اتصال',
         connected: 'متصل',
@@ -1856,11 +2024,10 @@
     }
 
     function formatShortVersion(ver) {
-      const parts = String(ver || '6.0.0').replace(/^v/i, '').split('.');
-      if (parts.length === 3 && parts[1] === '0' && parts[2] === '0') {
-        return 'v' + parts[0];
-      }
-      return 'v' + String(ver).replace(/^v/i, '');
+      const clean = String(ver || '7.0.0').replace(/^v/i, '').trim();
+      const parts = clean.split('.');
+      while (parts.length < 3) parts.push('0');
+      return 'v' + parts.slice(0, 3).join('.');
     }
 
     function jumpToConnectedServer() {
@@ -1895,11 +2062,37 @@
       });
     }
 
+    let isWindowsAdmin = false;
+
+    function renderAdminTunSlot() {
+      const slot = document.getElementById('adminTunSlot');
+      if (!slot) return;
+      if (isWindowsAdmin) {
+        slot.innerHTML = `<div class="admin-tun-badge"><svg class="ico" style="width:12px;height:12px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg><span>${escapeHtml(t('adminTunReady'))}</span></div>`;
+      } else {
+        slot.innerHTML = `<button class="admin-tun-btn" onclick="restartAsAdmin()"><svg class="ico" style="width:12px;height:12px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg><span>${escapeHtml(t('restartAdminTun'))}</span></button>`;
+      }
+    }
+
+    async function restartAsAdmin() {
+      if (!invoke) return;
+      try {
+        showToast(lang === 'fa' ? 'در حال اجرا با دسترسی Admin...' : 'Restarting as Administrator...');
+        await invoke('restart_as_admin');
+      } catch (e) {
+        showErrorBanner(String(e));
+      }
+    }
+
     async function loadAppVersion() {
       if (!invoke) return;
       try {
         const ver = await invoke('get_app_version');
         document.getElementById('appVersionLabel').innerHTML = `<bdi dir="ltr">${escapeHtml(formatShortVersion(ver))}</bdi>`;
+      } catch (_) {}
+      try {
+        isWindowsAdmin = await invoke('get_admin_status');
+        renderAdminTunSlot();
       } catch (_) {}
     }
 
@@ -1990,10 +2183,13 @@
       localStorage.setItem('sandbad_custom_configs_v1', JSON.stringify(customOnly));
     }
 
-    function deleteCustomConfig(id) {
+    function deleteServerRow(id) {
+      const target = servers.find(s => s.id === id);
       servers = servers.filter(s => s.id !== id);
+      delete pings[id];
+      delete pingTypes[id];
       if (selectedId === id) selectedId = servers[0]?.id || null;
-      persistCustomConfigs();
+      if (target && target.source === 'custom') persistCustomConfigs();
       renderAll();
       updateConnectionVisuals();
     }
@@ -2096,10 +2292,12 @@
           <div class="proto-label mono">${escapeHtml(s.protocol)}</div>
           <div class="ping-cell mono mono-fa">${pingHtml}</div>
           <div class="action-cell">
-            <button class="btn ${isLiveRow ? 'btn-primary connected' : 'btn-secondary'} btn-sm" onclick="event.stopPropagation(); selectAndConnect('${escapeHtml(s.id)}', true)">
+            <button class="btn ${isLiveRow ? 'btn-primary connected' : 'btn-secondary'} btn-sm btn-connect-row" onclick="event.stopPropagation(); selectAndConnect('${escapeHtml(s.id)}', true)">
               ${escapeHtml(isLiveRow ? t('connected') : t('connect'))}
             </button>
-            ${s.source === 'custom' ? `<button class="btn btn-danger-outline btn-sm" onclick="event.stopPropagation(); deleteCustomConfig('${escapeHtml(s.id)}')" aria-label="Delete"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path></svg></button>` : ''}
+            <button class="btn btn-danger-outline btn-sm btn-trash-row" onclick="event.stopPropagation(); deleteServerRow('${escapeHtml(s.id)}')" aria-label="Delete" title="${escapeHtml(lang === 'fa' ? 'حذف سرور' : 'Delete server')}">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path></svg>
+            </button>
           </div>
         </div>`;
     }
@@ -2196,47 +2394,131 @@
       return picked;
     }
 
-    async function testRealDelays(stopAfterWorking = 0) {
-      if (!invoke) return;
+    let isSmartScanning = false;
+    let isRealDelayRunning = false;
+    let scanAbortToken = 0;
+
+    function updateScanStrip(active, text, badgeText, pct, isConnectingPhase = false) {
+      const strip = document.getElementById('scanStrip');
+      const txtEl = document.getElementById('scanStripText');
+      const badgeEl = document.getElementById('scanStripBadge');
+      const fillEl = document.getElementById('scanBarFill');
+      if (!strip) return;
+      if (!active) {
+        strip.classList.remove('active');
+        return;
+      }
+      strip.classList.add('active');
+      if (txtEl && text !== undefined) txtEl.textContent = text;
+      if (badgeEl && badgeText !== undefined) badgeEl.textContent = badgeText;
+      if (fillEl) {
+        const clamped = Math.max(8, Math.min(100, pct || 12));
+        fillEl.style.width = clamped + '%';
+        fillEl.classList.toggle('connecting', !!isConnectingPhase);
+      }
+    }
+
+    function setSmartButtonScanning(scanning) {
+      const smartBtn = document.getElementById('smartBtn');
+      const smartIcon = document.getElementById('smartIcon');
+      const smartLabel = document.getElementById('smartLabel');
+      const powerBtn = document.getElementById('powerBtn');
+      if (!smartBtn) return;
+      if (scanning) {
+        smartBtn.classList.add('btn-scanning');
+        if (smartIcon) {
+          smartIcon.classList.add('spin');
+          smartIcon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>';
+        }
+        if (smartLabel) smartLabel.textContent = t('cancelScan');
+        if (powerBtn) powerBtn.disabled = true;
+      } else {
+        smartBtn.classList.remove('btn-scanning');
+        if (smartIcon) {
+          smartIcon.classList.remove('spin');
+          smartIcon.innerHTML = '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>';
+        }
+        if (smartLabel) smartLabel.textContent = t('smartConnect');
+        if (powerBtn) powerBtn.disabled = false;
+      }
+    }
+
+    async function testRealDelays(stopAfterWorking = 0, myToken = null) {
+      if (!invoke) return 0;
+      if (myToken === null && (isRealDelayRunning || isSmartScanning)) return 0;
       const btn = document.getElementById('realDelayBtn');
-      btn.disabled = true;
+      const btnIcon = btn ? btn.querySelector('svg') : null;
+      const btnSpan = btn ? btn.querySelector('span') : null;
+      isRealDelayRunning = true;
+      if (btn) btn.disabled = true;
+      if (btnIcon) btnIcon.classList.add('spin');
+
+      let workingFound = 0;
       try {
         const pool = getCandidatePool();
-        const preBatch = pool.slice(0, 120);
-        for (let i = 0; i < preBatch.length; i += 30) {
-          const slice = preBatch.slice(i, i + 30);
-          await Promise.all(slice.map(async s => {
-            const tcp = await invoke('ping_server', { host: s.host, port: s.port });
-            pings[s.id] = tcp;
-            pingTypes[s.id] = 'tcp';
-          }));
-        }
+        const total = pool.length;
+        if (total === 0) return 0;
 
-        const tcpAlive = preBatch
-          .filter(s => pings[s.id] > 0)
-          .sort((a, b) => pings[a.id] - pings[b.id]);
+        // Shuffle / diversify order across /16 prefixes so wave 1 already spans diverse servers
+        const ordered = diversifyCandidates(pool, total);
+        const WAVE_SIZE = 45;
+        let tested = 0;
 
-        const diverse = diversifyCandidates(tcpAlive, 30);
-        let workingFound = 0;
+        for (let i = 0; i < ordered.length; i += WAVE_SIZE) {
+          if (myToken !== null && myToken !== scanAbortToken) break;
+          const wave = ordered.slice(i, i + WAVE_SIZE);
+          const nextCount = Math.min(total, tested + wave.length);
 
-        for (let i = 0; i < diverse.length; i += 6) {
-          const chunk = diverse.slice(i, i + 6);
-          await Promise.all(chunk.map(async s => {
-            const ms = await invoke('test_real_delay', { uri: s.uri });
-            pings[s.id] = ms;
+          const scanMsg = lang === 'fa'
+            ? `بررسی ${tested + 1} تا ${nextCount} از ${total}...`
+            : `Scanning ${tested + 1}–${nextCount} of ${total}...`;
+          const badgeMsg = lang === 'fa' ? `${workingFound} سالم` : `${workingFound} OK`;
+          const pct = Math.round(((tested + wave.length * 0.4) / total) * 100);
+          updateScanStrip(true, scanMsg, badgeMsg, pct, false);
+          if (btnSpan) {
+            btnSpan.textContent = `${nextCount}/${total}`;
+          }
+
+          const delays = await invoke('test_real_delay_batch', {
+            uris: wave.map(s => s.uri)
+          });
+
+          if (myToken !== null && myToken !== scanAbortToken) break;
+
+          wave.forEach((s, idx) => {
+            const ms = Array.isArray(delays) ? Number(delays[idx]) : -1;
+            pings[s.id] = Number.isFinite(ms) ? ms : -1;
             pingTypes[s.id] = 'real';
             if (ms > 0) workingFound++;
-          }));
+          });
+
+          tested += wave.length;
           sortByPing();
+
+          const donePct = Math.round((tested / total) * 100);
+          const doneMsg = lang === 'fa'
+            ? `اسکن ${tested} از ${total}`
+            : `Scanned ${tested} of ${total}`;
+          const doneBadge = lang === 'fa' ? `${workingFound} سالم` : `${workingFound} OK`;
+          updateScanStrip(true, doneMsg, doneBadge, donePct, false);
+
           if (stopAfterWorking > 0 && workingFound >= stopAfterWorking) break;
         }
-        if (stopAfterWorking === 0) {
+
+        if (stopAfterWorking === 0 && (myToken === null || myToken === scanAbortToken)) {
           showToast(lang === 'fa'
-            ? `تست ریل دیلی تمام شد — ${workingFound} سرور سالم`
-            : `Real delay finished — ${workingFound} working servers`);
+            ? `تست ریل دیلی تمام شد — ${workingFound} سرور سالم از ${total}`
+            : `Real delay finished — ${workingFound} working of ${total}`);
         }
+        return workingFound;
       } finally {
-        btn.disabled = false;
+        isRealDelayRunning = false;
+        if (btn) btn.disabled = false;
+        if (btnIcon) btnIcon.classList.remove('spin');
+        if (btnSpan) btnSpan.textContent = t('realDelay');
+        if (myToken === null) {
+          updateScanStrip(false);
+        }
       }
     }
 
@@ -2269,34 +2551,81 @@
     }
 
     async function smartConnect() {
-      dismissErrorBanner();
-      const dockDot = document.getElementById('dockDot');
-      dockDot.className = 'status-dot busy';
-      document.getElementById('dockState').textContent = t('scanning');
-      await testRealDelays(3);
-      const pool = getCandidatePool();
-      const candidates = pool
-        .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
-        .sort((a, b) => pings[a.id] - pings[b.id])
-        .slice(0, 5);
-
-      if (candidates.length === 0) {
+      // Clicking Smart Connect while scanning acts as Cancel (prevents duplicate clicks)
+      if (isSmartScanning) {
+        scanAbortToken++;
+        isSmartScanning = false;
+        setSmartButtonScanning(false);
+        updateScanStrip(false);
         updateConnectionVisuals();
-        showErrorBanner(t('noWorkingFound'));
+        showToast(t('scanCancelled'));
         return;
       }
 
-      activeConnectionMode = 'single';
-      activeDoubleUri = null;
-      let lastErr = '';
-      for (const cand of candidates) {
-        selectedId = cand.id;
-        if (isConnected) await disconnectNow();
-        const ok = await connectNow(true);
-        if (ok) return;
-        lastErr = document.getElementById('errorBannerText').textContent;
+      dismissErrorBanner();
+      const myToken = ++scanAbortToken;
+      isSmartScanning = true;
+      setSmartButtonScanning(true);
+
+      const dockDot = document.getElementById('dockDot');
+      dockDot.className = 'status-dot busy-pulse';
+      document.getElementById('dockState').textContent = t('scanning');
+      updateScanStrip(
+        true,
+        lang === 'fa' ? 'شروع اسکن سرورها...' : 'Starting server scan...',
+        lang === 'fa' ? '0 سالم' : '0 OK',
+        10,
+        false
+      );
+
+      try {
+        await testRealDelays(3, myToken);
+        if (myToken !== scanAbortToken) return;
+
+        const pool = getCandidatePool();
+        const candidates = pool
+          .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
+          .sort((a, b) => pings[a.id] - pings[b.id])
+          .slice(0, 5);
+
+        if (candidates.length === 0) {
+          updateConnectionVisuals();
+          showErrorBanner(t('noWorkingFound'));
+          return;
+        }
+
+        activeConnectionMode = 'single';
+        activeDoubleUri = null;
+        let lastErr = '';
+        for (const cand of candidates) {
+          if (myToken !== scanAbortToken) return;
+          selectedId = cand.id;
+          const msText = `${pings[cand.id]} ms`;
+          updateScanStrip(
+            true,
+            lang === 'fa' ? `اتصال به سریع‌ترین سرور (${msText})...` : `Connecting to best server (${msText})...`,
+            msText,
+            95,
+            true
+          );
+          if (isConnected) await disconnectNow();
+          const ok = await connectNow(true);
+          if (ok) {
+            showToast(lang === 'fa'
+              ? `متصل شد (${msText})`
+              : `Connected (${msText})`);
+            return;
+          }
+          lastErr = document.getElementById('errorBannerText').textContent;
+        }
+        if (lastErr) showErrorBanner(lastErr);
+      } finally {
+        if (myToken === scanAbortToken) {
+          isSmartScanning = false;
+          setSmartButtonScanning(false);
+          updateScanStrip(false);
+        }
       }
-      if (lastErr) showErrorBanner(lastErr);
     }
 
     /* ================= DOUBLE VPN (WIREGUARD EXIT + V2RAY PAIRS) ================= */
