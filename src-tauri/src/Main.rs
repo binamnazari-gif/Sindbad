@@ -63,6 +63,7 @@ struct TrafficStats {
     connected: bool,
     kill_switch_triggered: bool,
     proxy_port: u16,
+    effective_tun: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -91,6 +92,7 @@ struct AppState {
     user_disconnected: Arc<AtomicBool>,
     kill_switch_enabled: Arc<AtomicBool>,
     kill_switch_triggered: Arc<AtomicBool>,
+    effective_tun: Arc<AtomicBool>,
     proxy_port: AtomicU16,
     clash_port: AtomicU16,
     traffic_prev: Mutex<(u64, u64, Instant)>,
@@ -310,6 +312,13 @@ fn decode_b64_loose(input: &str) -> Result<Vec<u8>, String> {
         .map_err(|e| format!("Base64 decode error: {}", e))
 }
 
+fn percent_decode_str(raw: &str) -> String {
+    url::form_urlencoded::parse(format!("x={}", raw).as_bytes())
+        .next()
+        .map(|(_, v)| v.into_owned())
+        .unwrap_or_else(|| raw.to_string())
+}
+
 fn sanitize_host(raw: &str) -> String {
     raw.trim()
         .trim_start_matches('[')
@@ -516,6 +525,12 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
                     tls["utls"] = json!({ "enabled": true, "fingerprint": fp });
                 }
             }
+            let v_net = v["net"].as_str().unwrap_or("tcp").trim().to_lowercase();
+            if v_net == "ws" || v_net == "httpupgrade" {
+                tls["alpn"] = json!(["http/1.1"]);
+            } else if v_net == "grpc" {
+                tls["alpn"] = json!(["h2"]);
+            }
             out["tls"] = tls;
         }
 
@@ -594,7 +609,7 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
             o
         }
         "trojan" => {
-            let password = parsed.username().to_string();
+            let password = percent_decode_str(parsed.username());
             json!({
                 "type": "trojan",
                 "tag": tag,
@@ -604,7 +619,7 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
             })
         }
         "hy2" | "hysteria2" => {
-            let password = parsed.username().to_string();
+            let password = percent_decode_str(parsed.username());
             json!({
                 "type": "hysteria2",
                 "tag": tag,
@@ -671,6 +686,21 @@ fn build_outbound(uri: &str, tag: &str, detour: Option<&str>) -> Result<Value, S
             });
         } else if let Some(valid_fp) = fp {
             tls["utls"] = json!({ "enabled": true, "fingerprint": valid_fp });
+        }
+
+        if net_type == "ws" || net_type == "httpupgrade" {
+            tls["alpn"] = json!(["http/1.1"]);
+        } else if net_type == "grpc" {
+            tls["alpn"] = json!(["h2"]);
+        } else if let Some(alpn_raw) = qs.get("alpn").filter(|s| !s.trim().is_empty()) {
+            let alpns: Vec<String> = alpn_raw
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !alpns.is_empty() {
+                tls["alpn"] = json!(alpns);
+            }
         }
 
         out["tls"] = tls;
@@ -885,11 +915,11 @@ fn build_singbox_config(
         }));
     }
 
-    let mut route_rules = vec![
-        json!({ "action": "sniff" }),
-        json!({ "protocol": "dns", "action": "hijack-dns" }),
-        json!({ "ip_is_private": true, "outbound": "direct" }),
-    ];
+    let mut route_rules = vec![json!({ "action": "sniff" })];
+    if enable_tun {
+        route_rules.push(json!({ "protocol": "dns", "action": "hijack-dns" }));
+        route_rules.push(json!({ "ip_is_private": true, "outbound": "direct" }));
+    }
     if bypass_iran {
         route_rules.push(json!({ "domain_suffix": [".ir"], "outbound": "direct" }));
     }
@@ -1123,9 +1153,24 @@ async fn download_and_install_update(
         let _ = child.kill();
     }
 
-    Command::new(&installer_path)
-        .spawn()
-        .map_err(|e| format!("Failed to start installer: {}", e))?;
+    #[cfg(target_os = "windows")]
+    {
+        let escaped = installer_path
+            .to_string_lossy()
+            .replace(''', "''");
+        let ps_cmd = format!("Start-Process -FilePath '{}' -Verb RunAs", escaped);
+        Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Failed to start elevated installer: {}", e))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new(&installer_path)
+            .spawn()
+            .map_err(|e| format!("Failed to start installer: {}", e))?;
+    }
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -1314,6 +1359,7 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
     let ks_triggered = state.kill_switch_triggered.load(Ordering::SeqCst);
     let proxy_port = state.proxy_port.load(Ordering::SeqCst);
     let clash_port = state.clash_port.load(Ordering::SeqCst);
+    let eff_tun = state.effective_tun.load(Ordering::SeqCst);
 
     if !alive {
         return Ok(TrafficStats {
@@ -1324,6 +1370,7 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
             connected: false,
             kill_switch_triggered: ks_triggered,
             proxy_port,
+            effective_tun: eff_tun,
         });
     }
 
@@ -1338,6 +1385,7 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
                 connected: true,
                 kill_switch_triggered: ks_triggered,
                 proxy_port,
+                effective_tun: eff_tun,
             });
         }
     };
@@ -1366,6 +1414,7 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
                 connected: true,
                 kill_switch_triggered: ks_triggered,
                 proxy_port,
+                effective_tun: eff_tun,
             });
         }
     }
@@ -1378,6 +1427,7 @@ async fn get_traffic_stats(state: State<'_, AppState>) -> Result<TrafficStats, S
         connected: alive,
         kill_switch_triggered: ks_triggered,
         proxy_port,
+        effective_tun: eff_tun,
     })
 }
 
@@ -1544,6 +1594,7 @@ async fn connect_vpn(
     let prev_port = state.proxy_port.load(Ordering::SeqCst);
     state.user_disconnected.store(true, Ordering::SeqCst);
     state.core_alive.store(false, Ordering::SeqCst);
+    state.effective_tun.store(false, Ordering::SeqCst);
     state.kill_switch_triggered.store(false, Ordering::SeqCst);
     set_windows_proxy(false, prev_port);
 
@@ -1657,6 +1708,7 @@ async fn connect_vpn(
         }
     }
 
+    state.effective_tun.store(effective_tun, Ordering::SeqCst);
     let final_port = state.proxy_port.load(Ordering::SeqCst);
     if !effective_tun {
         set_windows_proxy(true, final_port);
@@ -1707,6 +1759,7 @@ fn disconnect_vpn(state: State<'_, AppState>) -> Result<String, String> {
     let port = state.proxy_port.load(Ordering::SeqCst);
     state.user_disconnected.store(true, Ordering::SeqCst);
     state.core_alive.store(false, Ordering::SeqCst);
+    state.effective_tun.store(false, Ordering::SeqCst);
     state.kill_switch_triggered.store(false, Ordering::SeqCst);
     set_windows_proxy(false, port);
     let old_child = state.child.lock().ok().and_then(|mut g| g.take());
@@ -1740,6 +1793,7 @@ fn main() {
             user_disconnected: Arc::new(AtomicBool::new(true)),
             kill_switch_enabled: Arc::new(AtomicBool::new(false)),
             kill_switch_triggered: Arc::new(AtomicBool::new(false)),
+            effective_tun: Arc::new(AtomicBool::new(false)),
             proxy_port: AtomicU16::new(DEFAULT_PROXY_PORT),
             clash_port: AtomicU16::new(DEFAULT_CLASH_PORT),
             traffic_prev: Mutex::new((0, 0, Instant::now())),
