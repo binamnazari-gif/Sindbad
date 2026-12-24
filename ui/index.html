@@ -1436,7 +1436,7 @@
           </div>
           <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.2.1</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.2.2</bdi></span>
       </div>
 
       <!-- Fixed Connection Dock directly under Sandbad -->
@@ -2301,7 +2301,7 @@
     }
 
     function formatShortVersion(ver) {
-      const clean = String(ver || '7.2.1').replace(/^v/i, '').trim();
+      const clean = String(ver || '7.2.2').replace(/^v/i, '').trim();
       const parts = clean.split('.');
       while (parts.length < 3) parts.push('0');
       return 'v' + parts.slice(0, 3).join('.');
@@ -3047,21 +3047,42 @@
       );
 
       try {
+        if (!window._smartVisitedIds) window._smartVisitedIds = new Set();
+        if (isConnected && selectedId) {
+          window._smartVisitedIds.add(selectedId);
+        }
+
         const FRESH_MS = 4 * 60 * 1000;
         const now = Date.now();
         const globalPool = getGlobalSmartPool();
-        let candidates = globalPool
-          .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0 && (now - (pingTimestamps[s.id] || 0)) < FRESH_MS)
-          .sort((a, b) => pings[a.id] - pings[b.id])
-          .slice(0, 5);
+
+        const pickNextCandidates = (poolList, requireFresh) => {
+          const working = poolList
+            .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0 && (!requireFresh || (now - (pingTimestamps[s.id] || 0)) < FRESH_MS))
+            .sort((a, b) => pings[a.id] - pings[b.id]);
+          const unvisited = working.filter(s => !window._smartVisitedIds.has(s.id));
+          if (unvisited.length > 0) return unvisited.slice(0, 5);
+          return [];
+        };
+
+        let candidates = pickNextCandidates(globalPool, true);
 
         if (candidates.length === 0) {
-          await testRealDelays(3, myToken, true);
+          // Run a fresh real-delay scan across untested/all servers to find new fast nodes
+          await testRealDelays(4, myToken, true);
           if (myToken !== scanAbortToken) return;
-          candidates = getGlobalSmartPool()
+          candidates = pickNextCandidates(getGlobalSmartPool(), false);
+        }
+
+        // If every single working server was already visited, reset rotation (still avoiding current server if >1 exist)
+        if (candidates.length === 0) {
+          const currentId = isConnected ? selectedId : null;
+          window._smartVisitedIds.clear();
+          const allWorking = getGlobalSmartPool()
             .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
-            .sort((a, b) => pings[a.id] - pings[b.id])
-            .slice(0, 5);
+            .sort((a, b) => pings[a.id] - pings[b.id]);
+          const others = currentId ? allWorking.filter(s => s.id !== currentId) : allWorking;
+          candidates = (others.length > 0 ? others : allWorking).slice(0, 5);
         }
 
         if (candidates.length === 0) {
@@ -3085,11 +3106,12 @@
             true
           );
           if (isConnected) await disconnectNow();
+          window._smartVisitedIds.add(cand.id);
           const ok = await connectNow(true);
           if (ok) {
             showToast(lang === 'fa'
-              ? `متصل شد (${msText})`
-              : `Connected (${msText})`);
+              ? `متصل شد به سرور جدید (${msText})`
+              : `Connected to next fastest (${msText})`);
             return;
           }
           lastErr = document.getElementById('errorBannerText').textContent;
