@@ -610,50 +610,63 @@
     .page { display: none; flex-direction: column; gap: 20px; }
     .page.active { display: flex; }
 
-    /* Telemetry Strip */
+    /* Compact Pinned Telemetry Strip (Shared by Subs & Configs) */
+    .telemetry-pinned-wrap {
+      flex-shrink: 0;
+      padding: 8px 24px 10px;
+      background-color: var(--bg-page);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .telemetry-pinned-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
     .telemetry-card {
       background-color: var(--bg-card);
       border: 1px solid var(--hairline);
-      border-radius: var(--r-xl);
-      padding: 20px;
+      border-radius: var(--r-lg);
+      padding: 10px 14px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 9px;
     }
 
     .route-diagram {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .route-endpoint {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       background-color: var(--bg-raised);
       border: 1px solid var(--hairline);
-      border-radius: var(--r-md);
-      padding: 8px 12px;
+      border-radius: var(--r-sm);
+      padding: 5px 10px;
       min-width: 0;
     }
 
-    .route-endpoint-label { font-size: 12px; color: var(--text-muted); }
+    .route-endpoint-label { font-size: 10.5px; color: var(--text-muted); line-height: 1.2; }
 
     .route-endpoint-val {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 240px;
+      max-width: 220px;
+      line-height: 1.3;
     }
 
     .route-line {
       flex: 1;
-      min-width: 24px;
+      min-width: 20px;
       height: 1px;
       background-color: var(--hairline-strong);
     }
@@ -663,15 +676,15 @@
     .telemetry-stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      padding-top: 12px;
+      gap: 10px;
+      padding-top: 8px;
       border-top: 1px solid var(--hairline);
     }
 
-    .t-stat { display: flex; flex-direction: column; gap: 4px; }
-    .t-stat-label { font-size: 12px; color: var(--text-muted); }
-    .t-stat-val { font-size: 17px; font-weight: 500; color: var(--text-primary); line-height: 1.2; }
-    .t-stat-sub { font-size: 11px; color: var(--text-muted); }
+    .t-stat { display: flex; flex-direction: column; gap: 1px; }
+    .t-stat-label { font-size: 10.5px; color: var(--text-muted); line-height: 1.25; }
+    .t-stat-val { font-size: 14.5px; font-weight: 500; color: var(--text-primary); line-height: 1.25; }
+    .t-stat-sub { font-size: 10.5px; color: var(--text-muted); line-height: 1.25; }
 
     /* Country Filter Row */
     .filter-row {
@@ -969,22 +982,23 @@
 
     .diag-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
     }
 
     .stat-card {
       background-color: var(--bg-card);
       border: 1px solid var(--hairline);
-      border-radius: var(--r-lg);
-      padding: 16px;
+      border-radius: var(--r-md);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 4px;
+      min-width: 0;
     }
 
-    .stat-label { font-size: 12px; color: var(--text-muted); }
-    .stat-value { font-size: 20px; font-weight: 500; color: var(--text-primary); line-height: 1.2; }
+    .stat-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stat-value { font-size: 14.5px; font-weight: 500; color: var(--text-primary); line-height: 1.25; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .log-box {
       background-color: var(--bg-sidebar);
@@ -1189,6 +1203,178 @@
       padding: 2px 0;
     }
 
+
+    /* Ultra-compact Import Bar on Configs tab */
+    .import-compact-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .import-compact-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .import-compact-title {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .import-compact-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .import-compact-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .import-compact-row textarea {
+      flex: 1;
+      min-height: 36px;
+      height: 36px;
+      padding: 8px 10px;
+      resize: vertical;
+      line-height: 1.35;
+      font-size: 12px;
+      transition: height 160ms var(--ease);
+    }
+
+    .import-compact-row textarea:focus {
+      height: 74px;
+    }
+
+    .import-compact-btns {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+
+    /* Active Node Live State + Dual-Branch Routing Fork */
+    .route-endpoint.node-live {
+      border-color: rgba(76, 195, 138, 0.55);
+      background-color: rgba(76, 195, 138, 0.09);
+      box-shadow: 0 0 0 1px rgba(76, 195, 138, 0.16), 0 0 14px rgba(76, 195, 138, 0.12);
+    }
+
+    .route-endpoint.node-live .route-endpoint-label {
+      color: var(--positive);
+    }
+
+    .route-endpoint.node-live .status-dot.live {
+      box-shadow: 0 0 0 3px rgba(76, 195, 138, 0.28);
+    }
+
+    .route-fork-wrap {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 175px;
+    }
+
+    .route-fork-svg {
+      width: 44px;
+      height: 50px;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
+    html[dir="rtl"] .route-fork-svg {
+      transform: scaleX(-1);
+    }
+
+    .route-fork-path {
+      fill: none;
+      stroke: var(--hairline-strong);
+      stroke-width: 1.5;
+      transition: stroke 200ms var(--ease), stroke-width 200ms var(--ease);
+    }
+
+    .route-fork-path.active-sys {
+      stroke: var(--positive);
+      stroke-width: 2;
+    }
+
+    .route-fork-path.active-tun {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    .route-branch-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 132px;
+      flex: 1;
+      max-width: 185px;
+    }
+
+    .route-branch-box {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: var(--r-sm);
+      background-color: var(--bg-raised);
+      border: 1px solid var(--hairline);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      transition: all 180ms var(--ease);
+    }
+
+    .route-branch-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+      flex-shrink: 0;
+      transition: background-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+
+    .route-branch-box.branch-dim {
+      opacity: 0.44;
+    }
+
+    .route-branch-box.branch-active-sys {
+      border-color: rgba(76, 195, 138, 0.55);
+      background-color: rgba(76, 195, 138, 0.12);
+      color: var(--positive);
+      opacity: 1;
+    }
+
+    .route-branch-box.branch-active-sys .route-branch-dot {
+      background-color: var(--positive);
+      box-shadow: 0 0 0 3px rgba(76, 195, 138, 0.25);
+    }
+
+    .route-branch-box.branch-active-tun {
+      border-color: rgba(229, 169, 60, 0.58);
+      background-color: rgba(229, 169, 60, 0.13);
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    .route-branch-box.branch-active-tun .route-branch-dot {
+      background-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(229, 169, 60, 0.25);
+    }
+
   </style>
 </head>
 <body>
@@ -1290,6 +1476,10 @@
             <span data-i18n="bypassLabel">Bypass Iran</span>
             <input type="checkbox" class="switch" id="bypassIran" checked />
           </label>
+          <label class="toggle-row">
+            <span data-i18n="adblockLabel">Ad &amp; pop-up blocker</span>
+            <input type="checkbox" class="switch" id="blockAds" checked onchange="localStorage.setItem('sandbad_block_ads_v1', this.checked ? '1' : '0')" />
+          </label>
           <button class="nav-item" onclick="toggleLang()">
             <svg class="ico" viewBox="0 0 24 24"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>
             <span id="langToggleLabel">Persian</span>
@@ -1330,6 +1520,71 @@
           </button>
         </div>
       </header>
+
+      <!-- Compact Pinned Telemetry Bar (Subs & Configs) -->
+      <div class="telemetry-pinned-wrap" id="telemetryPinnedWrap">
+        <div class="telemetry-pinned-inner">
+          <div class="telemetry-card">
+              <div class="route-diagram">
+                <div class="route-endpoint">
+                  <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                  <div>
+                    <div class="route-endpoint-label" data-i18n="localProxy">Local proxy</div>
+                    <div class="route-endpoint-val mono" id="localProxyAddr"><bdi dir="ltr">127.0.0.1:17808</bdi></div>
+                  </div>
+                </div>
+                <div class="route-line" id="routeLine1"></div>
+                <div class="route-endpoint clickable" id="heroNodeLink" onclick="jumpToConnectedServer()">
+                  <span id="heroDot" class="status-dot"></span>
+                  <div>
+                    <div class="route-endpoint-label" data-i18n="activeNode">Active node</div>
+                    <div class="route-endpoint-val" id="heroNodeName"><bdi>Not connected</bdi></div>
+                  </div>
+                  <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);margin-inline-start:4px;"><circle cx="12" cy="12" r="7"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
+                </div>
+                <div class="route-fork-wrap">
+                  <div class="route-line" id="routeLine2" style="min-width:12px;"></div>
+                  <svg class="route-fork-svg" viewBox="0 0 44 50" preserveAspectRatio="none" aria-hidden="true">
+                    <path id="branchSysPath" class="route-fork-path" d="M 0 25 C 16 25, 18 11, 44 11"></path>
+                    <path id="branchTunPath" class="route-fork-path" d="M 0 25 C 16 25, 18 39, 44 39"></path>
+                  </svg>
+                  <div class="route-branch-stack">
+                    <div class="route-branch-box" id="routeBoxSys">
+                      <span class="route-branch-dot"></span>
+                      <span data-i18n="modeProxy">System proxy</span>
+                    </div>
+                    <div class="route-branch-box" id="routeBoxTun">
+                      <span class="route-branch-dot"></span>
+                      <span data-i18n="modeTun">TUN mode</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="telemetry-stats">
+                <div class="t-stat">
+                  <span class="t-stat-label" data-i18n="statDownload">Download</span>
+                  <span class="t-stat-val mono mono-fa ping-ok" id="statDownSpeed">0 B/s</span>
+                  <span class="t-stat-sub mono mono-fa" id="statDownTotal">Total 0 B</span>
+                </div>
+                <div class="t-stat">
+                  <span class="t-stat-label" data-i18n="statUpload">Upload</span>
+                  <span class="t-stat-val mono mono-fa" id="statUpSpeed">0 B/s</span>
+                  <span class="t-stat-sub mono mono-fa" id="statUpTotal">Total 0 B</span>
+                </div>
+                <div class="t-stat">
+                  <span class="t-stat-label" data-i18n="statResponsive">Responsive nodes</span>
+                  <span class="t-stat-val mono mono-fa" id="statAliveCount">—</span>
+                  <span class="t-stat-sub mono mono-fa" id="statTotalSub">0 total</span>
+                </div>
+                <div class="t-stat">
+                  <span class="t-stat-label" data-i18n="statBestPing">Lowest delay</span>
+                  <span class="t-stat-val mono mono-fa" id="statBestPing">—</span>
+                  <span class="t-stat-sub" id="statDelayMode" data-i18n="delayModeLabel">Real / TCP</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
       <main class="scroll-area">
         <div class="container">
@@ -1375,57 +1630,6 @@
 
           <!-- PAGE 1: SUBSCRIPTIONS -->
           <section id="page-subs" class="page active">
-            <div class="telemetry-card">
-              <div class="route-diagram">
-                <div class="route-endpoint">
-                  <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-                  <div>
-                    <div class="route-endpoint-label" data-i18n="localProxy">Local proxy</div>
-                    <div class="route-endpoint-val mono" id="localProxyAddr"><bdi dir="ltr">127.0.0.1:17808</bdi></div>
-                  </div>
-                </div>
-                <div class="route-line" id="routeLine1"></div>
-                <div class="route-endpoint clickable" id="heroNodeLink" onclick="jumpToConnectedServer()">
-                  <span id="heroDot" class="status-dot"></span>
-                  <div>
-                    <div class="route-endpoint-label" data-i18n="activeNode">Active node</div>
-                    <div class="route-endpoint-val" id="heroNodeName"><bdi>Not connected</bdi></div>
-                  </div>
-                  <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);margin-inline-start:4px;"><circle cx="12" cy="12" r="7"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
-                </div>
-                <div class="route-line" id="routeLine2"></div>
-                <div class="route-endpoint">
-                  <svg class="ico" viewBox="0 0 24 24" style="color:var(--text-muted);"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path></svg>
-                  <div>
-                    <div class="route-endpoint-label" data-i18n="routingMode">Routing</div>
-                    <div class="route-endpoint-val" id="heroRoutingMode">System proxy</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="telemetry-stats">
-                <div class="t-stat">
-                  <span class="t-stat-label" data-i18n="statDownload">Download</span>
-                  <span class="t-stat-val mono mono-fa ping-ok" id="statDownSpeed">0 B/s</span>
-                  <span class="t-stat-sub mono mono-fa" id="statDownTotal">Total 0 B</span>
-                </div>
-                <div class="t-stat">
-                  <span class="t-stat-label" data-i18n="statUpload">Upload</span>
-                  <span class="t-stat-val mono mono-fa" id="statUpSpeed">0 B/s</span>
-                  <span class="t-stat-sub mono mono-fa" id="statUpTotal">Total 0 B</span>
-                </div>
-                <div class="t-stat">
-                  <span class="t-stat-label" data-i18n="statResponsive">Responsive nodes</span>
-                  <span class="t-stat-val mono mono-fa" id="statAliveCount">—</span>
-                  <span class="t-stat-sub mono mono-fa" id="statTotalSub">0 total</span>
-                </div>
-                <div class="t-stat">
-                  <span class="t-stat-label" data-i18n="statBestPing">Lowest delay</span>
-                  <span class="t-stat-val mono mono-fa" id="statBestPing">—</span>
-                  <span class="t-stat-sub" id="statDelayMode" data-i18n="delayModeLabel">Real / TCP</span>
-                </div>
-              </div>
-            </div>
 
             <div id="countryPills" class="filter-row"></div>
 
@@ -1443,25 +1647,27 @@
 
           <!-- PAGE 2: CUSTOM CONFIGS -->
           <section id="page-configs" class="page">
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h2 class="card-title" data-i18n="importTitle">Import custom configs</h2>
-                  <div class="card-sub" data-i18n="importSub">Supports VLESS, Trojan, VMess, Hysteria2, Shadowsocks, and Base64</div>
-                </div>
-                <button class="btn btn-secondary btn-sm" onclick="pasteFromClipboard()">
-                  <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                  <span data-i18n="pasteClipboard">Paste clipboard</span>
-                </button>
+            <div class="import-compact-card">
+              <div class="import-compact-head">
+                <h2 class="import-compact-title" data-i18n="importTitle">Import custom configs</h2>
+                <span class="import-compact-sub" data-i18n="importSub">Supports VLESS, Trojan, VMess, Hysteria2, Shadowsocks, and Base64</span>
               </div>
-              <textarea id="customInput" placeholder="vless://... or trojan://... or vmess://..."></textarea>
-              <div style="display:flex;justify-content:flex-end;">
-                <button class="btn btn-primary" onclick="addCustomConfigs()">
-                  <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                  <span data-i18n="addConfigs">Add configs</span>
-                </button>
+              <div class="import-compact-row">
+                <textarea id="customInput" rows="1" placeholder="vless://... or trojan://... or vmess://..."></textarea>
+                <div class="import-compact-btns">
+                  <button class="btn btn-secondary btn-sm" style="height:36px;" onclick="pasteFromClipboard()">
+                    <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span data-i18n="pasteClipboard">Paste</span>
+                  </button>
+                  <button class="btn btn-primary btn-sm" style="height:36px;" onclick="addCustomConfigs()">
+                    <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span data-i18n="addConfigs">Add configs</span>
+                  </button>
+                </div>
               </div>
             </div>
+
+            <div id="customCountryPills" class="filter-row"></div>
 
             <div class="table-card">
               <div class="server-table-head">
@@ -1562,6 +1768,10 @@
                 <span class="stat-label" data-i18n="diagTgLabel">Telegram</span>
                 <span class="stat-value mono mono-fa" id="diagTg">—</span>
               </div>
+              <div class="stat-card">
+                <span class="stat-label" data-i18n="diagIpLabel">Exit IP</span>
+                <span class="stat-value mono" id="diagIp">—</span>
+              </div>
             </div>
 
             <div class="card">
@@ -1592,6 +1802,7 @@
     let pingTypes = {};
     let selectedId = null;
     let activeCountry = 'ALL';
+    let activeCustomCountry = 'ALL';
     let fixedLocation = localStorage.getItem('sandbad_fixed_loc') || 'AUTO';
     let activeTab = 'subs';
     let isConnected = false;
@@ -1631,7 +1842,7 @@
       fa: {
         DE: 'آلمان', US: 'آمریکا', NL: 'هلند', FR: 'فرانسه', GB: 'انگلیس', JP: 'ژاپن', SG: 'سنگاپور',
         KR: 'کره', HK: 'هنگ‌کنگ', CA: 'کانادا', AU: 'استرالیا', IT: 'ایتالیا', SE: 'سوئد', PL: 'لهستان',
-        CH: 'سوئیس', LT: 'لیتوانی', TR: 'ترکیه', FI: 'فنلاند', AE: 'امارات', RU: 'روسیه', GL: 'جهانی'
+        CH: 'سوئیس', LT: 'لیتوانی', TR: 'ترکیه', FI: 'فنلاند', AE: 'امارات', RU: 'روسیه', AT: 'اتریش', BE: 'بلژیک', ES: 'اسپانیا', IE: 'ایرلند', NO: 'نروژ', DK: 'دانمارک', CZ: 'چک', RO: 'رومانی', BG: 'بلغارستان', UA: 'اوکراین', IN: 'هند', BR: 'برزیل', TW: 'تایوان', LV: 'لتونی', EE: 'استونی', SK: 'اسلواکی', LU: 'لوکزامبورگ', MD: 'مولداوی', IR: 'ایران', GL: 'جهانی'
       }
     };
 
@@ -1703,6 +1914,7 @@
         tunLabel: 'TUN mode',
         tunHint: 'ON: All Windows apps & games (needs Admin). OFF: Browsers only (System proxy).',
         bypassLabel: 'Bypass Iran',
+        adblockLabel: 'Ad & pop-up blocker',
         langToggle: 'Persian',
         checkUpdates: 'Check for updates',
         smartConnect: 'Smart connect',
@@ -1771,6 +1983,7 @@
         diagTunnelLabel: 'Local tunnel',
         diagYtLabel: 'YouTube',
         diagTgLabel: 'Telegram',
+        diagIpLabel: 'Exit IP',
         logcatTitle: 'Core logcat',
         copyLogs: 'Copy logs',
         clearLogs: 'Clear',
@@ -1874,6 +2087,7 @@
         diagTunnelLabel: 'تونل محلی',
         diagYtLabel: 'یوتیوب',
         diagTgLabel: 'تلگرام',
+        diagIpLabel: 'آیپی خروجی',
         logcatTitle: 'گزارش زنده هسته',
         copyLogs: 'کپی گزارش',
         clearLogs: 'پاک‌سازی',
@@ -1955,12 +2169,15 @@
       if (btn) btn.classList.add('active');
       const titleKeyMap = { subs: 'tabSubs', configs: 'tabConfigs', double: 'tabDouble', monitor: 'tabMonitor' };
       document.getElementById('pageTitle').textContent = t(titleKeyMap[name] || 'tabSubs');
+      const pinWrap = document.getElementById('telemetryPinnedWrap');
+      if (pinWrap) pinWrap.style.display = (name === 'subs' || name === 'configs') ? 'block' : 'none';
     }
 
     function onFixedLocationChange() {
       fixedLocation = document.getElementById('fixedLocSelect').value;
       localStorage.setItem('sandbad_fixed_loc', fixedLocation);
       activeCountry = fixedLocation === 'AUTO' ? 'ALL' : fixedLocation;
+      activeCustomCountry = fixedLocation === 'AUTO' ? 'ALL' : fixedLocation;
       renderAll();
     }
 
@@ -1979,9 +2196,30 @@
       ksBanner.classList.toggle('show', killSwitchTriggered);
 
       const tunActiveNow = isConnected ? liveEffectiveTun : tunOn;
-      document.getElementById('heroRoutingMode').textContent = activeConnectionMode === 'double'
-        ? t('modeDouble')
-        : (tunActiveNow ? t('modeTun') : t('modeProxy'));
+      const heroNodeEl = document.getElementById('heroNodeLink');
+      const boxSys = document.getElementById('routeBoxSys');
+      const boxTun = document.getElementById('routeBoxTun');
+      const pathSys = document.getElementById('branchSysPath');
+      const pathTun = document.getElementById('branchTunPath');
+
+      if (heroNodeEl) heroNodeEl.classList.toggle('node-live', isConnected && !killSwitchTriggered);
+      if (boxSys && boxTun && pathSys && pathTun) {
+        boxSys.classList.remove('branch-active-sys', 'branch-dim');
+        boxTun.classList.remove('branch-active-tun', 'branch-dim');
+        pathSys.classList.remove('active-sys');
+        pathTun.classList.remove('active-tun');
+        if (isConnected && !killSwitchTriggered) {
+          if (tunActiveNow) {
+            boxTun.classList.add('branch-active-tun');
+            boxSys.classList.add('branch-dim');
+            pathTun.classList.add('active-tun');
+          } else {
+            boxSys.classList.add('branch-active-sys');
+            boxTun.classList.add('branch-dim');
+            pathSys.classList.add('active-sys');
+          }
+        }
+      }
 
       if (killSwitchTriggered) {
         dockDot.className = 'status-dot blocked';
@@ -2170,12 +2408,116 @@
     function loadSavedCustomConfigs() {
       try {
         const saved = JSON.parse(localStorage.getItem('sandbad_custom_configs_v1') || '[]');
+        const detectCountryJs = (name) => {
+          const upper = String(name || '').toUpperCase();
+          const tokens = upper.split(/[^A-Z0-9]+/).filter(Boolean);
+          const rules = [
+            ['US', ['US','USA'], ['🇺🇸','UNITED STATES','AMERICA','NEW YORK','LOS ANGELES','DALLAS','MIAMI','CHICAGO','SEATTLE','SAN JOSE','ASHBURN','ATLANTA','PHOENIX','SILICON','VIRGINIA','CALIFORNIA','TEXAS','آمریکا','امریکا']],
+            ['DE', ['DE','GER'], ['🇩🇪','GERMANY','FRANKFURT','BERLIN','MUNICH','NUREMBERG','FALKENSTEIN','آلمان']],
+            ['NL', ['NL','NLD'], ['🇳🇱','NETHERLANDS','AMSTERDAM','HOLLAND','هلند']],
+            ['GB', ['GB','UK'], ['🇬🇧','UNITED KINGDOM','BRITAIN','LONDON','MANCHESTER','انگلیس','لندن']],
+            ['FR', ['FR','FRA'], ['🇫🇷','FRANCE','PARIS','MARSEILLE','فرانسه']],
+            ['CA', ['CA','CAN'], ['🇨🇦','CANADA','TORONTO','MONTREAL','VANCOUVER','کانادا']],
+            ['JP', ['JP','JPN'], ['🇯🇵','JAPAN','TOKYO','OSAKA','ژاپن']],
+            ['SG', ['SG','SGP'], ['🇸🇬','SINGAPORE','سنگاپور']],
+            ['KR', ['KR','KOR'], ['🇰🇷','KOREA','SEOUL','کره']],
+            ['HK', ['HK','HKG'], ['🇭🇰','HONG KONG','HONGKONG','هنگ کنگ']],
+            ['AU', ['AU','AUS'], ['🇦🇺','AUSTRALIA','SYDNEY','MELBOURNE','استرالیا']],
+            ['TR', ['TR','TUR'], ['🇹🇷','TURKEY','TURKIYE','ISTANBUL','ANKARA','ترکیه']],
+            ['FI', ['FI','FIN'], ['🇫🇮','FINLAND','HELSINKI','فنلاند']],
+            ['SE', ['SE','SWE'], ['🇸🇪','SWEDEN','STOCKHOLM','سوئد']],
+            ['CH', ['CH','CHE'], ['🇨🇭','SWITZERLAND','ZURICH','GENEVA','سوئیس']],
+            ['PL', ['PL','POL'], ['🇵🇱','POLAND','WARSAW','لهستان']],
+            ['IT', ['IT','ITA'], ['🇮🇹','ITALY','MILAN','ROME','ایتالیا']],
+            ['LT', ['LT','LTU'], ['🇱🇹','LITHUANIA','VILNIUS','لیتوانی']],
+            ['AE', ['AE','UAE'], ['🇦🇪','EMIRATES','DUBAI','امارات','دبی']],
+            ['RU', ['RU','RUS'], ['🇷🇺','RUSSIA','MOSCOW','روسیه']]
+          ];
+          for (const [code, ctoks, kws] of rules) {
+            if (ctoks.some(ct => tokens.includes(ct)) || kws.some(kw => upper.includes(kw) || String(name || '').includes(kw))) return code;
+          }
+          return 'GL';
+        };
+        if (Array.isArray(saved)) {
+          saved.forEach(s => {
+            if (s && (!s.country || s.country === 'GL')) {
+              const detected = detectCountryJs(s.name || s.uri || '');
+              if (detected !== 'GL') s.country = detected;
+            }
+          });
+        }
         if (Array.isArray(saved) && saved.length > 0) {
           const existingUris = new Set(servers.map(s => s.uri));
           const toAdd = saved.filter(s => s && s.uri && !existingUris.has(s.uri));
           servers = [...toAdd, ...servers];
         }
       } catch (_) {}
+    }
+
+    let ipGeoCache = {};
+    try {
+      ipGeoCache = JSON.parse(localStorage.getItem('sandbad_ip_geo_v1') || '{}') || {};
+    } catch (_) {
+      ipGeoCache = {};
+    }
+
+    function applyIpGeoToServers(targetList) {
+      let changed = false;
+      (targetList || servers).forEach(s => {
+        const key = String(s.host || '').trim().toLowerCase();
+        const cc = ipGeoCache[key];
+        if (cc && cc !== 'CF' && cc.length === 2 && s.country !== cc) {
+          s.country = cc;
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    let isResolvingGeo = false;
+    async function resolveServerCountries(targetList) {
+      if (!invoke || isResolvingGeo) return;
+      const list = targetList || servers;
+      if (applyIpGeoToServers(list)) {
+        persistCustomConfigs();
+        renderAll();
+      }
+      const missingHosts = [];
+      const seen = new Set();
+      list.forEach(s => {
+        const key = String(s.host || '').trim().toLowerCase();
+        if (key && !ipGeoCache[key] && !seen.has(key)) {
+          seen.add(key);
+          missingHosts.push(key);
+        }
+      });
+      if (missingHosts.length === 0) return;
+
+      isResolvingGeo = true;
+      try {
+        const resolvedMap = await invoke('resolve_countries_by_ip', { hosts: missingHosts });
+        if (resolvedMap && typeof resolvedMap === 'object') {
+          let updated = false;
+          for (const [host, cc] of Object.entries(resolvedMap)) {
+            if (cc) {
+              ipGeoCache[host] = cc;
+              updated = true;
+            }
+          }
+          if (updated) {
+            try {
+              localStorage.setItem('sandbad_ip_geo_v1', JSON.stringify(ipGeoCache));
+            } catch (_) {}
+            if (applyIpGeoToServers(servers)) {
+              persistCustomConfigs();
+              renderAll();
+            }
+          }
+        }
+      } catch (_) {
+      } finally {
+        isResolvingGeo = false;
+      }
     }
 
     function persistCustomConfigs() {
@@ -2208,8 +2550,10 @@
           activeCountry = fixedLocation;
         }
         if (!selectedId && servers.length > 0) selectedId = servers[0].id;
+        applyIpGeoToServers(servers);
         renderAll();
         updateConnectionVisuals();
+        resolveServerCountries(servers);
         if (manual) {
           showToast(lang === 'fa'
             ? `بروزرسانی شد — ${subList.length} سرور بارگذاری شد`
@@ -2251,21 +2595,52 @@
       locSelect.innerHTML = locOpts.join('');
       locSelect.value = sortedCountries.some(([c]) => c === fixedLocation) ? fixedLocation : 'AUTO';
 
+      const subCounts = {};
+      subServers.forEach(s => { subCounts[s.country] = (subCounts[s.country] || 0) + 1; });
+      const sortedSubCountries = Object.entries(subCounts).sort((a, b) => b[1] - a[1]);
+      if (activeCountry !== 'ALL' && !subCounts[activeCountry]) {
+        activeCountry = 'ALL';
+      }
+
       const pills = [
-        `<button class="filter-tab ${activeCountry === 'ALL' ? 'active' : ''}" onclick="setCountry('ALL')">${escapeHtml(t('allRegions'))} <span class="mono">${servers.length}</span></button>`
+        `<button class="filter-tab ${activeCountry === 'ALL' ? 'active' : ''}" onclick="setCountry('ALL')">${escapeHtml(t('allRegions'))} <span class="mono">${subServers.length}</span></button>`
       ];
-      sortedCountries.forEach(([c, n]) => {
+      sortedSubCountries.forEach(([c, n]) => {
         pills.push(`<button class="filter-tab ${activeCountry === c ? 'active' : ''}" onclick="setCountry('${escapeHtml(c)}')">${getFlagSvg(c)} <span>${escapeHtml(getCountryLabel(c))}</span> <span class="mono">${n}</span></button>`);
       });
       document.getElementById('countryPills').innerHTML = pills.join('');
 
-      const filtered = servers.filter(s => activeCountry === 'ALL' || s.country === activeCountry);
+      const filtered = subServers.filter(s => activeCountry === 'ALL' || s.country === activeCountry);
       document.getElementById('subsList').innerHTML = filtered.length > 0
         ? filtered.map(renderRow).join('')
         : `<div class="empty-state">${escapeHtml(t('emptySubs'))}</div>`;
 
-      document.getElementById('customList').innerHTML = customServers.length > 0
-        ? customServers.map(renderRow).join('')
+      const customCounts = {};
+      customServers.forEach(s => { customCounts[s.country] = (customCounts[s.country] || 0) + 1; });
+      const sortedCustomCountries = Object.entries(customCounts).sort((a, b) => b[1] - a[1]);
+      if (activeCustomCountry !== 'ALL' && !customCounts[activeCustomCountry]) {
+        activeCustomCountry = 'ALL';
+      }
+      const customPillsEl = document.getElementById('customCountryPills');
+      if (customPillsEl) {
+        if (customServers.length > 0) {
+          const cpills = [
+            `<button class="filter-tab ${activeCustomCountry === 'ALL' ? 'active' : ''}" onclick="setCustomCountry('ALL')">${escapeHtml(t('allRegions'))} <span class="mono">${customServers.length}</span></button>`
+          ];
+          sortedCustomCountries.forEach(([c, n]) => {
+            cpills.push(`<button class="filter-tab ${activeCustomCountry === c ? 'active' : ''}" onclick="setCustomCountry('${escapeHtml(c)}')">${getFlagSvg(c)} <span>${escapeHtml(getCountryLabel(c))}</span> <span class="mono">${n}</span></button>`);
+          });
+          customPillsEl.innerHTML = cpills.join('');
+          customPillsEl.style.display = 'flex';
+        } else {
+          customPillsEl.innerHTML = '';
+          customPillsEl.style.display = 'none';
+        }
+      }
+
+      const filteredCustom = customServers.filter(s => activeCustomCountry === 'ALL' || s.country === activeCustomCountry);
+      document.getElementById('customList').innerHTML = filteredCustom.length > 0
+        ? filteredCustom.map(renderRow).join('')
         : `<div class="empty-state">${escapeHtml(t('emptyCustom'))}</div>`;
     }
 
@@ -2304,6 +2679,11 @@
 
     function setCountry(c) {
       activeCountry = c;
+      renderAll();
+    }
+
+    function setCustomCountry(c) {
+      activeCustomCountry = c;
       renderAll();
     }
 
@@ -2348,7 +2728,12 @@
 
     function getCandidatePool() {
       if (activeTab === 'configs') {
-        return servers.filter(s => s.source === 'custom');
+        const customPool = servers.filter(s => s.source === 'custom');
+        if (activeCustomCountry !== 'ALL') {
+          const byActive = customPool.filter(s => s.country === activeCustomCountry);
+          if (byActive.length > 0) return byActive;
+        }
+        return customPool;
       }
       const subPool = servers.filter(s => s.source !== 'custom');
       if (fixedLocation !== 'AUTO') {
@@ -2360,6 +2745,19 @@
         if (byActive.length > 0) return byActive;
       }
       return subPool;
+    }
+
+    function getGlobalSmartPool() {
+      // Combines BOTH custom configs and subscriptions regardless of active tab
+      const customFirst = [
+        ...servers.filter(s => s.source === 'custom'),
+        ...servers.filter(s => s.source !== 'custom')
+      ];
+      if (fixedLocation !== 'AUTO') {
+        const byFixed = customFirst.filter(s => s.country === fixedLocation);
+        if (byFixed.length > 0) return byFixed;
+      }
+      return customFirst;
     }
 
     async function testAllPings() {
@@ -2443,7 +2841,38 @@
       }
     }
 
-    async function testRealDelays(stopAfterWorking = 0, myToken = null) {
+    const pingTimestamps = {};
+    let isPrewarming = false;
+
+    async function runBackgroundPrewarmer() {
+      if (!invoke || isConnected || isSmartScanning || isRealDelayRunning || isPrewarming) return;
+      const pool = getGlobalSmartPool();
+      if (pool.length === 0) return;
+      isPrewarming = true;
+      try {
+        // Silently pre-test a diverse wave of 45 servers (custom + subs) on startup so Smart Connect is instant
+        const sample = diversifyCandidates(pool, Math.min(45, pool.length));
+        const delays = await invoke('test_real_delay_batch', {
+          uris: sample.map(s => s.uri)
+        });
+        const now = Date.now();
+        sample.forEach((s, idx) => {
+          const ms = Array.isArray(delays) ? Number(delays[idx]) : -1;
+          if (Number.isFinite(ms) && ms > 0) {
+            pings[s.id] = ms;
+            pingTypes[s.id] = 'real';
+            pingTimestamps[s.id] = Date.now();
+            pingTimestamps[s.id] = now;
+          }
+        });
+        sortByPing();
+      } catch (_) {
+      } finally {
+        isPrewarming = false;
+      }
+    }
+
+    async function testRealDelays(stopAfterWorking = 0, myToken = null, useGlobalPool = false) {
       if (!invoke) return 0;
       if (myToken === null && (isRealDelayRunning || isSmartScanning)) return 0;
       const btn = document.getElementById('realDelayBtn');
@@ -2455,7 +2884,7 @@
 
       let workingFound = 0;
       try {
-        const pool = getCandidatePool();
+        const pool = useGlobalPool ? getGlobalSmartPool() : getCandidatePool();
         const total = pool.length;
         if (total === 0) return 0;
 
@@ -2579,14 +3008,22 @@
       );
 
       try {
-        await testRealDelays(3, myToken);
-        if (myToken !== scanAbortToken) return;
-
-        const pool = getCandidatePool();
-        const candidates = pool
-          .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
+        const FRESH_MS = 4 * 60 * 1000;
+        const now = Date.now();
+        const globalPool = getGlobalSmartPool();
+        let candidates = globalPool
+          .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0 && (now - (pingTimestamps[s.id] || 0)) < FRESH_MS)
           .sort((a, b) => pings[a.id] - pings[b.id])
           .slice(0, 5);
+
+        if (candidates.length === 0) {
+          await testRealDelays(3, myToken, true);
+          if (myToken !== scanAbortToken) return;
+          candidates = getGlobalSmartPool()
+            .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
+            .sort((a, b) => pings[a.id] - pings[b.id])
+            .slice(0, 5);
+        }
 
         if (candidates.length === 0) {
           updateConnectionVisuals();
@@ -2764,21 +3201,52 @@
       statusEl.textContent = t('scanningPairs');
 
       try {
-        const pool = servers.slice(0, 60);
-        // Fast TCP pre-filter
-        const tcpMap = {};
-        await Promise.all(pool.map(async s => {
-          tcpMap[s.id] = await invoke('ping_server', { host: s.host, port: s.port });
-        }));
+        // 1. Gather all servers (custom configs first + subs) and find proven Real-Delay working hops first!
+        const allPool = [
+          ...servers.filter(s => s.source === 'custom'),
+          ...servers.filter(s => s.source !== 'custom')
+        ];
+        let provenAlive = allPool
+          .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
+          .sort((a, b) => pings[a.id] - pings[b.id]);
 
-        const aliveCandidates = pool
-          .filter(s => tcpMap[s.id] > 0)
-          .sort((a, b) => tcpMap[a.id] - tcpMap[b.id])
-          .slice(0, 14);
+        if (provenAlive.length < 10 && allPool.length > 0) {
+          statusEl.textContent = lang === 'fa'
+            ? 'مرحله ۱: پیدا کردن سرورهای V2Ray سالم برای پل اول...'
+            : 'Step 1: Finding working V2Ray first-hop servers...';
+          const diverseSample = diversifyCandidates(allPool, Math.min(90, allPool.length));
+          for (let i = 0; i < diverseSample.length; i += 45) {
+            const wave = diverseSample.slice(i, i + 45);
+            const delays = await invoke('test_real_delay_batch', {
+              uris: wave.map(s => s.uri)
+            });
+            const now = Date.now();
+            wave.forEach((s, idx) => {
+              const ms = Array.isArray(delays) ? Number(delays[idx]) : -1;
+              pings[s.id] = Number.isFinite(ms) ? ms : -1;
+              pingTypes[s.id] = 'real';
+              if (ms > 0) pingTimestamps[s.id] = now;
+            });
+          }
+          sortByPing();
+          provenAlive = allPool
+            .filter(s => pingTypes[s.id] === 'real' && pings[s.id] > 0)
+            .sort((a, b) => pings[a.id] - pings[b.id]);
+        }
+
+        const aliveCandidates = diversifyCandidates(
+          provenAlive.length > 0 ? provenAlive : allPool,
+          28
+        );
 
         let foundCount = 0;
-        for (let i = 0; i < aliveCandidates.length; i += 3) {
-          const chunk = aliveCandidates.slice(i, i + 3);
+        let testedPairs = 0;
+        for (let i = 0; i < aliveCandidates.length; i += 4) {
+          const chunk = aliveCandidates.slice(i, i + 4);
+          statusEl.textContent = lang === 'fa'
+            ? `مرحله ۲: تست جفت با وایرگارد (${testedPairs + 1} تا ${Math.min(aliveCandidates.length, testedPairs + chunk.length)} از ${aliveCandidates.length}) • ${foundCount} سالم`
+            : `Step 2: Testing WireGuard pairs (${testedPairs + 1}–${Math.min(aliveCandidates.length, testedPairs + chunk.length)} of ${aliveCandidates.length}) • ${foundCount} OK`;
+
           await Promise.all(chunk.map(async s => {
             const ms = await invoke('test_double_vpn_pair', {
               uri: s.uri,
@@ -2801,6 +3269,7 @@
               }
             }
           }));
+          testedPairs += chunk.length;
           doublePairs.sort((a, b) => a.delay - b.delay);
           saveDoublePairsStorage();
           renderDoubleTab();
@@ -2841,7 +3310,8 @@
             wireguard_conf: wgConfText,
             tun_mode: document.getElementById('tunMode').checked,
             bypass_iran: document.getElementById('bypassIran').checked,
-            kill_switch: document.getElementById('killSwitch').checked
+            kill_switch: document.getElementById('killSwitch').checked,
+            block_ads: document.getElementById('blockAds') ? document.getElementById('blockAds').checked : true
           }
         });
         isConnected = true;
@@ -2900,7 +3370,8 @@
             uri: srv.uri,
             tun_mode: document.getElementById('tunMode').checked,
             bypass_iran: document.getElementById('bypassIran').checked,
-            kill_switch: document.getElementById('killSwitch').checked
+            kill_switch: document.getElementById('killSwitch').checked,
+            block_ads: document.getElementById('blockAds') ? document.getElementById('blockAds').checked : true
           }
         });
         isConnected = true;
@@ -2932,23 +3403,41 @@
 
     async function runDiag() {
       if (!invoke) return;
-      document.getElementById('diagBase').textContent = t('testing');
-      document.getElementById('diagTunnel').textContent = t('testing');
-      document.getElementById('diagYt').textContent = '—';
-      document.getElementById('diagTg').textContent = '—';
-      const res = await invoke('run_diagnostics');
-      document.getElementById('diagBase').innerHTML = res.base_ms > 0
-        ? `<span class="ping-ok">${escapeHtml(formatMs(res.base_ms))}</span>`
-        : `<span class="ping-bad">${escapeHtml(t('offline'))}</span>`;
-      document.getElementById('diagTunnel').innerHTML = res.tunnel_ms > 0
-        ? `<span class="ping-ok">${escapeHtml(formatMs(res.tunnel_ms))}</span>`
-        : `<span class="ping-bad">${escapeHtml(t('failed'))}</span>`;
-      document.getElementById('diagYt').innerHTML = res.youtube_ok
-        ? `<span class="ping-ok">${escapeHtml(t('ok'))}</span>`
-        : `<span class="ping-bad">${escapeHtml(t('failed'))}</span>`;
-      document.getElementById('diagTg').innerHTML = res.telegram_ok
-        ? `<span class="ping-ok">${escapeHtml(t('ok'))}</span>`
-        : `<span class="ping-bad">${escapeHtml(t('failed'))}</span>`;
+      document.getElementById('diagBase').textContent = '...';
+      document.getElementById('diagTunnel').textContent = '...';
+      document.getElementById('diagYt').textContent = '...';
+      document.getElementById('diagTg').textContent = '...';
+      document.getElementById('diagIp').textContent = '...';
+      try {
+        const res = await invoke('run_diagnostics');
+        document.getElementById('diagBase').innerHTML = res.base_ms > 0
+          ? `<span class="ping-ok">${escapeHtml(formatMs(res.base_ms))}</span>`
+          : `<span class="ping-bad">${escapeHtml(t('failed'))}</span>`;
+        document.getElementById('diagTunnel').innerHTML = res.tunnel_ms > 0
+          ? `<span class="ping-ok">${escapeHtml(formatMs(res.tunnel_ms))}</span>`
+          : `<span class="ping-bad">${escapeHtml(t('closed'))}</span>`;
+        document.getElementById('diagYt').innerHTML = res.youtube_ok
+          ? `<span class="ping-ok">${escapeHtml(t('ok'))}</span>`
+          : `<span class="ping-bad">${escapeHtml(t('blocked'))}</span>`;
+        document.getElementById('diagTg').innerHTML = res.telegram_ok
+          ? `<span class="ping-ok">${escapeHtml(t('ok'))}</span>`
+          : `<span class="ping-bad">${escapeHtml(t('blocked'))}</span>`;
+
+        const ipEl = document.getElementById('diagIp');
+        if (res.exit_ip) {
+          const flagHtml = res.exit_country ? getFlagSvg(res.exit_country) : '';
+          const countryTitle = res.exit_country ? getCountryLabel(res.exit_country) : '';
+          ipEl.innerHTML = `${flagHtml}<bdi dir="ltr" title="${escapeHtml(countryTitle)}">${escapeHtml(res.exit_ip)}</bdi>`;
+          ipEl.className = 'stat-value mono ping-ok';
+        } else {
+          ipEl.textContent = '—';
+          ipEl.className = 'stat-value mono';
+        }
+      } catch (e) {
+        document.getElementById('diagBase').textContent = t('errLabel');
+        document.getElementById('diagIp').textContent = '—';
+      }
+      refreshLogs();
     }
 
     async function copyLogs() {
@@ -3002,7 +3491,13 @@
     loadSavedCustomConfigs();
     applyTranslations();
     loadAppVersion();
-    refreshSub(false);
+    try {
+      const savedAds = localStorage.getItem('sandbad_block_ads_v1');
+      if (savedAds !== null && document.getElementById('blockAds')) {
+        document.getElementById('blockAds').checked = savedAds === '1';
+      }
+    } catch (_) {}
+    refreshSub(false).then(() => setTimeout(() => runBackgroundPrewarmer(), 600));
     setTimeout(() => checkUpdates(false), 3000);
   </script>
 </body>
