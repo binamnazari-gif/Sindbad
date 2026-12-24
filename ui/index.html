@@ -1391,7 +1391,7 @@
           </div>
           <span class="brand-name" data-i18n="brandName">Sandbad</span>
         </div>
-        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.0.0</bdi></span>
+        <span class="version-tag mono" id="appVersionLabel"><bdi dir="ltr">v7.1.0</bdi></span>
       </div>
 
       <!-- Fixed Connection Dock directly under Sandbad -->
@@ -2262,7 +2262,7 @@
     }
 
     function formatShortVersion(ver) {
-      const clean = String(ver || '7.0.0').replace(/^v/i, '').trim();
+      const clean = String(ver || '7.1.0').replace(/^v/i, '').trim();
       const parts = clean.split('.');
       while (parts.length < 3) parts.push('0');
       return 'v' + parts.slice(0, 3).join('.');
